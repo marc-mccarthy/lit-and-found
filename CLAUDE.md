@@ -13,8 +13,8 @@ checks: `README.md`. Open work: `TODO.md`.
   tests next to the code). Supabase holds the data and the rules: tables with row level security,
   and SQL functions the app calls. The schema's home is `supabase/migrations/`; database behaviour
   is tested in `supabase/tests/`. The web build is a static site on a Cloudflare Worker; the Worker (`worker/`) answers `/` and every path that is not a file, adding page heads for shared links and the sitemap.
-- Flow: a feature branch push runs CI checks, then migrates and deploys DEV; a push to `main`
-  does the same for PROD. Migrations reach DEV first and are frozen there: fix forward with a new
+- Flow: a pull request runs CI checks only; a merge to `develop` runs them, then migrates and
+  deploys DEV; a merge to `main` does the same for PROD. Only `develop` merges into `main`. Migrations reach DEV first and are frozen there: fix forward with a new
   file. Each migration file runs in its own session on Supabase, so one that names a PostGIS type
   starts with `set search_path = public, extensions;`. The database migrates before the web
   deploy, and the offline service worker can keep a phone on the previous release for a session,

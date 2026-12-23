@@ -576,7 +576,7 @@ Node 26, with a `postgis/postgis:16-3.5` service container for `test:db`. When e
 fail, their Playwright traces are kept as the `playwright-traces` artifact for 7 days.
 
 After the checks pass on a push, the `deploy` job migrates the database and then deploys the site:
-pushes to `main` go to PROD, pushes to any other branch go to DEV. It reads `app.<target>.env` and
+pushes to `main` go to PROD and pushes to `develop` go to DEV; a pull request only runs the checks. It reads `app.<target>.env` and
 `deploy.env` through the `OP_SERVICE_ACCOUNT_TOKEN` repository secret (a 1Password service account
 `Lit and Found 1Pass SA Token`, read-only on the `Lit and Found` vault), and a running deploy is never
 cancelled. One Supabase access token in `Lit and Found Prod` serves both projects, and Lit & Found's own
