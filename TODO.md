@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-19
+Created: 2026-12-18 · Last updated: 2026-12-24
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -15,6 +15,48 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
+
+### Phone app pattern
+
+The standard is `~/repos/CLAUDE.md` ("Phone apps") and `~/repos/docs/new-mobile-app.md`. Re-read
+both before starting: they change. Each item below was checked against the files on 2026-12-24.
+
+- [ ] Two copies, not three. `app.config.ts:6-10` has `development`, `preview` and `production`,
+  each with its own id; the standard has dev (`com.litandfound.app.dev`) and prod
+  (`com.litandfound.app`). Drop the `preview` variant and id, and name the variants `dev` and
+  `prod`. Owner's OK first: the ids cannot change once an app is in a store.
+- [ ] `eas.json` profiles are `development`, `preview`, `production`; the standard names them
+  `local`, `dev`, `prod`, reading Expo's `development`, `preview` and `production` environments.
+  Fill the `prod` submit profile (`eas.json:26` is `{}`).
+- [ ] Settings reach a cloud build only when someone runs `pnpm eas:env` by hand
+  (`scripts/eas-env.mjs`, `README.md:596`). Make the copy the first step of `deploy:dev` and
+  `deploy:prod`, so a build cannot use a stale value, and rename the script: `eas:env` starts with
+  the tool's name.
+- [ ] Scripts: bare `ios`, `android` and `web` (`package.json:61-63`) become `local:ios`,
+  `local:android` and `local:web`; they must compile and install the development build
+  (`expo run:ios`), which no script does today. `deploy:dev` and `deploy:prod` deploy only the
+  website; they must also run the phone builds.
+- [ ] `eas-cli` runs as `pnpm dlx eas-cli@latest` (`scripts/eas-env.mjs:21`, README, AGENTS.md),
+  unpinned. Make it a pinned dev dependency, run only through the deploy scripts.
+- [ ] Nothing for the phone apps runs in `ci.yml`. Add the builds to the `deploy` job: `develop`
+  builds dev, `main` builds prod and submits it to TestFlight and the Play internal track.
+  `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only; the standard
+  keeps one `ci.yml`.
+- [ ] `EXPO_TOKEN` is planned in a vault named `McCarthy Labs Stores`
+  (`docs/mobile-release.md:183,226`), which this repo's CI token cannot read. The standard puts
+  `EXPO_TOKEN` in `Lit and Found Prod` and `Lit and Found Dev`, and the raw Apple and Google keys
+  in `Secrets`.
+- [ ] `AGENTS.md:114` and `docs/mobile-release.md:382` describe over-the-air updates, but
+  `expo-updates` is not installed and the standard does not use them yet. Remove the mentions.
+- [ ] A bare `pnpm expo run:ios` (`docs/mobile-release.md:340`) builds the production id with no
+  backend check, because an unset `APP_VARIANT` is treated as the web build
+  (`app.config.ts:13,30`). The `local:ios` and `local:android` scripts fix the command; the docs
+  must name them.
+- [ ] Before the first upload: set `ios.config.usesNonExemptEncryption`, the privacy manifest and
+  every permission text in the app config. Checked: `app.json` has none of the three.
+- [ ] Rewrite `docs/mobile-release.md` to match the standard once the items above are done; it
+  still says Xcode 27.2 (`:74`) where this file says 27.3, and uses `mccarthylabs.com` (`:14`)
+  where the apps live under `mccorlabs.com`.
 
 ### Website and Worker
 
