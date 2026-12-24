@@ -662,8 +662,29 @@ cancelled. One Supabase access token serves both projects, and so does Lit & Fou
 (`CLOUDFLARE_API_TOKEN`: Account Settings Read and Workers Scripts Write only); both items hold the
 same values. Accepted risk: any branch's workflow could read the PROD item; only the owner pushes. After each deploy it
 checks the live site (PROD answers a deep link; DEV is behind Cloudflare Access). Pushes that change
-only Markdown skip CI. `backup.yml` dumps PROD's database every night (kept 30 days, since the free
-plan keeps no backups; sign-in sessions and tokens are left out, and photo files are not included); `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`). It cannot reach a commit from before the env files were folded into `app.*.env`: those commits kept the deploy token in `deploy.env`.
+only Markdown skip CI. `backup.yml` dumps PROD's database every night, since the free plan keeps no
+backups, and `scripts/backup.mjs` stores the dump in the private R2 bucket `lit-and-found-backups`
+as `nightly-<UTC time>Z-<run id>.tar.gz`. The run on Sunday (UTC) stores the same dump a second
+time as `weekly-…`. Each run then deletes all but the newest three nightly files and the newest
+weekly file, so the bucket never holds more than four; a nightly run never deletes the weekly file.
+Sign-in sessions and tokens are left out, and photo files are not included (only their rows). A dump is never a workflow artifact: this repo is public. `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`). It cannot reach a commit from before the env files were folded into `app.*.env`: those commits kept the deploy token in `deploy.env`.
+
+## Restore a backup
+
+Each backup is one file, `nightly-…` or `weekly-…`, holding `schema.sql` and `data.sql`. The
+Backup run's log names the files it stored; the bucket's page in the Cloudflare dashboard lists
+all of them. This restore has not been tried yet. Restore into a new, empty Supabase project, never over a live one:
+
+```bash
+op run --env-file=app.prod.env -- pnpm exec wrangler r2 object get lit-and-found-backups/<file> --remote --file backup.tar.gz
+tar -xzf backup.tar.gz
+psql --single-transaction --variable ON_ERROR_STOP=1 --file schema.sql --command 'SET session_replication_role = replica' --file data.sql --dbname '<database URL of the new project>'
+```
+
+Then point the 1Password item at the new project and deploy. The backup holds no photo files, and
+no other copy of them exists: they have to be copied from the old project's storage while it still
+exists. Delete `backup.tar.gz`, `schema.sql` and `data.sql` afterwards: they hold users' email
+addresses.
 
 ## Phone app builds (EAS)
 

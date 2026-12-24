@@ -760,7 +760,7 @@ Cap at 1 promotional push per user per week. Every category has its own switch i
 
 - **CI:** GitHub Actions runs type checks, lint, unit tests and SQL migration tests on every pull request; merges to `main` deploy the web app (`eas deploy`) and Edge Functions, and publish an over-the-air update to the preview channel.
 - **Releases:** native builds through EAS Build; store submission through EAS Submit. JavaScript-only fixes go out over the air with EAS Update.
-- **Backups:** Supabase Pro daily backups (kept 7 days) plus a weekly `pg_dump` from CI to your own S3 bucket, kept 90 days.
+- **Backups:** a nightly dump from CI to a private R2 bucket; see `README.md`.
 - **Secrets:** API keys (Geocodio, OpenAI moderation, Expo push access token) live only in Supabase Edge Function secrets and EAS environment variables, never in the app bundle.
 - **December on-call:** check the moderation queue morning and evening, watch Sentry and the Supabase usage dashboard daily.
 
