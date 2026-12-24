@@ -52,8 +52,9 @@ both before starting: they change. Each item below was checked against the files
   backend check, because an unset `APP_VARIANT` is treated as the web build
   (`app.config.ts:13,30`). The `local:ios` and `local:android` scripts fix the command; the docs
   must name them.
-- [ ] Before the first upload: set `ios.config.usesNonExemptEncryption`, the privacy manifest and
-  every permission text in the app config. Checked: `app.json` has none of the three.
+- [ ] Before the first upload: set `ios.config.usesNonExemptEncryption` and the privacy manifest
+  in the app config. Checked: `app.json` and `app.config.ts` have neither. The photo, camera and
+  location permission texts are already set (`app.json:35-36,51`).
 - [ ] Rewrite `docs/mobile-release.md` to match the standard once the items above are done; it
   still says Xcode 27.2 (`:74`) where this file says 27.3, and uses `mccarthylabs.com` (`:14`)
   where the apps live under `mccorlabs.com`.
