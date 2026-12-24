@@ -57,7 +57,7 @@
     "wrangler": "4.157.0"
   },
   "scripts": {
-    "local": "APP_VARIANT=development op run --env-file=app.dev.env -- expo start",
+    "deploy:local": "APP_VARIANT=development op run --env-file=app.dev.env -- expo start",
     "android": "APP_VARIANT=development op run --env-file=app.dev.env -- expo start --android",
     "ios": "APP_VARIANT=development op run --env-file=app.dev.env -- expo start --ios",
     "web": "node scripts/copy-map-worker.js && op run --env-file=app.dev.env -- expo start --web",
