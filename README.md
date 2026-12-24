@@ -666,8 +666,8 @@ only Markdown skip CI. `backup.yml` dumps PROD's database every night, since the
 backups, and `scripts/backup.mjs` stores the dump in the private R2 bucket `lit-and-found-backups`
 as `nightly-<UTC time>Z-<run id>.tar.gz`. The run on Sunday (UTC) stores the same dump a second
 time as `weekly-…`. Each run then deletes all but the newest three nightly files and the newest
-weekly file, so the bucket never holds more than four; a nightly run never deletes the weekly file.
-Sign-in sessions and tokens are left out, and photo files are not included (only their rows). A dump is never a workflow artifact: this repo is public. `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`). It cannot reach a commit from before the env files were folded into `app.*.env`: those commits kept the deploy token in `deploy.env`.
+weekly file, so the bucket never holds more than four dumps; a nightly run never deletes the weekly file.
+Sign-in sessions and tokens are left out. The same run then copies PROD's photo files: `scripts/backup-photos.mjs` copies each new or changed file in the `photos` and `claims` storage buckets to the same R2 bucket, as `photos/<path>` and `claims/<path>`. A file deleted from storage is removed from the copy 30 days after the first run that finds it gone; `missing-files.json` in the bucket records that day for each such file. A file still in storage is never removed from the copy. When a storage bucket lists no files at all while its copy holds some, the run leaves that copy as it is and says so in its log. DEV is not backed up. A dump is never a workflow artifact: this repo is public. `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`). It cannot reach a commit from before the env files were folded into `app.*.env`: those commits kept the deploy token in `deploy.env`.
 
 ## Restore a backup
 
@@ -681,10 +681,22 @@ tar -xzf backup.tar.gz
 psql --single-transaction --variable ON_ERROR_STOP=1 --file schema.sql --command 'SET session_replication_role = replica' --file data.sql --dbname '<database URL of the new project>'
 ```
 
-Then point the 1Password item at the new project and deploy. The backup holds no photo files, and
-no other copy of them exists: they have to be copied from the old project's storage while it still
-exists. Delete `backup.tar.gz`, `schema.sql` and `data.sql` afterwards: they hold users' email
-addresses.
+Then point the 1Password item at the new project and deploy. Delete `backup.tar.gz`, `schema.sql`
+and `data.sql` afterwards: they hold users' email addresses.
+
+The photo files are in the same bucket under `photos/` and `claims/`, each at the path it has in
+storage (the `path_full` and `path_thumb` columns of the `photos` table, and `photo_path` of
+`owner_claims`). This restore has not been tried yet either. To restore one photo, download it and
+upload it to the same path in the storage bucket, in the Supabase dashboard:
+
+```bash
+op run --env-file=app.prod.env -- pnpm exec wrangler r2 object get 'lit-and-found-backups/photos/<path>' --remote --file photo.jpg
+```
+
+After a restore into a new project, put the photo files back within 30 days: the nightly run
+treats a file that storage no longer lists as deleted and removes its copy 30 days later. To stop
+that clock, disable the Backup workflow until the files are back. `claims/` holds personal photos:
+delete each downloaded file afterwards.
 
 ## Phone app builds (EAS)
 

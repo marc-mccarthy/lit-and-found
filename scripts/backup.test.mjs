@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { BUCKET, KEEP, backupKeys, keysToDelete, storeBackup } from './backup.mjs';
+import { BUCKET, KEEP, backupKeys, keysToDelete, listObjects, objectsUrl, send, storeBackup } from './backup.mjs';
 
 const ENV = { CLOUDFLARE_ACCOUNT_ID: 'acct', CLOUDFLARE_API_TOKEN: 'cf' };
 const OBJECTS = 'https://api.cloudflare.com/client/v4/accounts/acct/r2/buckets/lit-and-found-backups/objects';
@@ -18,10 +18,13 @@ function bucket(keys, failing) {
     if (method === failing) return { ok: false, status: 403, json: async () => ({}) };
     if (method === 'PUT') keys.push(url.slice(OBJECTS.length + 1));
     if (method === 'DELETE') keys.splice(keys.indexOf(url.slice(OBJECTS.length + 1)), 1);
-    return { ok: true, status: 200, json: async () => ({ result: keys.map((key) => ({ key, size: 1 })) }) };
+    const prefix = new URL(url).searchParams.get('prefix');
+    return { ok: true, status: 200, json: async () => ({ result: keys.filter((key) => key.startsWith(prefix)).map((key) => ({ key, size: 1 })) }) };
   };
   return { calls, fetch, keys };
 }
+
+const LIST = (prefix) => `${OBJECTS}?per_page=1000&prefix=${prefix}`;
 
 const call = (method, url, body) => ({ method, url, headers: { Authorization: 'Bearer cf' }, body });
 
@@ -82,7 +85,8 @@ test('storeBackup uploads the dump, then deletes the oldest nightly first until 
   assert.deepEqual(keys.toSorted(), [NIGHT(3), NIGHT(4), NIGHT(5), WEEK(1)]);
   assert.deepEqual(calls, [
     call('PUT', `${OBJECTS}/${NIGHT(5)}`, 'bytes'),
-    call('GET', `${OBJECTS}?per_page=1000`),
+    call('GET', LIST('nightly-')),
+    call('GET', LIST('weekly-')),
     call('DELETE', `${OBJECTS}/${NIGHT(1)}`),
     call('DELETE', `${OBJECTS}/${NIGHT(2)}`),
   ]);
@@ -105,7 +109,7 @@ test('storeBackup deletes nothing while the bucket holds fewer than three', asyn
   const { calls, fetch, keys } = bucket([NIGHT(1)]);
   assert.deepEqual(await storeBackup('bytes', [NIGHT(2)], ENV, fetch), []);
   assert.deepEqual(keys, [NIGHT(1), NIGHT(2)]);
-  assert.deepEqual(calls.map((made) => made.method), ['PUT', 'GET']);
+  assert.deepEqual(calls.map((made) => made.method), ['PUT', 'GET', 'GET']);
 });
 
 test('storeBackup deletes nothing when the upload fails', async () => {
@@ -123,17 +127,77 @@ test('storeBackup deletes nothing when a new backup is missing from the bucket',
   const calls = [];
   const fetch = async (url, { method }) => {
     calls.push(method);
-    return { ok: true, status: 200, json: async () => ({ result: [1, 2, 3, 4, 8].map((n) => ({ key: NIGHT(n) })) }) };
+    const kept = url.endsWith('prefix=nightly-') ? [1, 2, 3, 4, 8] : [];
+    return { ok: true, status: 200, json: async () => ({ result: kept.map((n) => ({ key: NIGHT(n) })) }) };
   };
   await assert.rejects(storeBackup('bytes', [NIGHT(8), WEEK(8)], ENV, fetch), new Error(`${WEEK(8)} would not be kept; nothing was deleted`));
-  assert.deepEqual(calls, ['PUT', 'PUT', 'GET']);
+  assert.deepEqual(calls, ['PUT', 'PUT', 'GET', 'GET']);
 });
 
 test('storeBackup deletes nothing when a new backup would be one of those deleted', async () => {
   const { calls, fetch, keys } = bucket([NIGHT(2), NIGHT(3), NIGHT(4), WEEK(4)]);
   await assert.rejects(storeBackup('bytes', [NIGHT(1), WEEK(1)], ENV, fetch), new Error(`${NIGHT(1)} and ${WEEK(1)} would not be kept; nothing was deleted`));
   assert.deepEqual(keys, [NIGHT(2), NIGHT(3), NIGHT(4), WEEK(4), NIGHT(1), WEEK(1)]);
-  assert.deepEqual(calls.map((made) => made.method), ['PUT', 'PUT', 'GET']);
+  assert.deepEqual(calls.map((made) => made.method), ['PUT', 'PUT', 'GET', 'GET']);
+});
+
+test('storeBackup never lists, counts or deletes the photo copies and the other files that share the bucket', async () => {
+  const others = ['claims/u/1.jpg', 'missing-files.json', 'photos/nightly-1.jpg', 'photos/u/weekly-1.jpg'];
+  const { calls, fetch, keys } = bucket([...others, NIGHT(1), NIGHT(2), NIGHT(3), WEEK(1)]);
+  assert.deepEqual(await storeBackup('bytes', [NIGHT(4)], ENV, fetch), [NIGHT(1)]);
+  assert.deepEqual(keys.toSorted(), [...others, NIGHT(2), NIGHT(3), NIGHT(4), WEEK(1)].toSorted());
+  assert.deepEqual(calls.slice(1, 3), [call('GET', LIST('nightly-')), call('GET', LIST('weekly-'))]);
+});
+
+function pages(...all) {
+  const calls = [];
+  const fetch = async (url, options) => {
+    calls.push({ url, ...options });
+    return { ok: true, status: 200, json: async () => all[calls.length - 1] };
+  };
+  return { calls, fetch };
+}
+
+test('listObjects follows the cursor until a page is not cut short, and returns every object in order', async () => {
+  const { calls, fetch } = pages(
+    { result: [{ key: 'p/1' }, { key: 'p/2' }], result_info: { is_truncated: true, cursor: 'a b/=' } },
+    { result: [{ key: 'p/3' }], result_info: { is_truncated: true, cursor: 'next' } },
+    { result: [{ key: 'p/4' }], result_info: { is_truncated: false, cursor: 'unused' } },
+    { result: [{ key: 'p/5' }] },
+  );
+  assert.deepEqual(await listObjects(fetch, 'cf', OBJECTS, 'p/'), [{ key: 'p/1' }, { key: 'p/2' }, { key: 'p/3' }, { key: 'p/4' }]);
+  assert.deepEqual(calls, [
+    call('GET', `${OBJECTS}?per_page=1000&prefix=p/`),
+    call('GET', `${OBJECTS}?per_page=1000&prefix=p/&cursor=a%20b%2F%3D`),
+    call('GET', `${OBJECTS}?per_page=1000&prefix=p/&cursor=next`),
+  ]);
+});
+
+test('listObjects stops after one page that has no paging details, or none left', async () => {
+  for (const page of [{ result: [{ key: 'p/1' }] }, { result: [{ key: 'p/1' }], result_info: { cursor: 'unused' } }, { result: [{ key: 'p/1' }], result_info: { is_truncated: true } }]) {
+    const { calls, fetch } = pages(page, { result: [{ key: 'p/2' }] });
+    assert.deepEqual(await listObjects(fetch, 'cf', OBJECTS, 'p/'), [{ key: 'p/1' }]);
+    assert.equal(calls.length, 1);
+  }
+});
+
+test('listObjects fails when any page fails', async () => {
+  const fetch = async (url) => (url.includes('cursor') ? { ok: false, status: 500 } : { ok: true, status: 200, json: async () => ({ result: [], result_info: { is_truncated: true, cursor: 'c' } }) });
+  await assert.rejects(listObjects(fetch, 'cf', OBJECTS, 'p/'), new Error(`GET ${OBJECTS}?per_page=1000&prefix=p/ returned 500`));
+});
+
+test('send returns the answer as it came, and an error names the address unless it is given another name', async () => {
+  const answer = { ok: true, status: 200 };
+  const calls = [];
+  const fetch = async (url, options) => (calls.push({ url, ...options }), url === 'https://ok' ? answer : { ok: false, status: 404 });
+  assert.equal(await send(fetch, 'POST', 'https://ok', { a: 'b' }, 'body'), answer);
+  assert.deepEqual(calls, [{ url: 'https://ok', method: 'POST', headers: { a: 'b' }, body: 'body' }]);
+  await assert.rejects(send(fetch, 'GET', 'https://no'), new Error('GET https://no returned 404'));
+  await assert.rejects(send(fetch, 'GET', 'https://no', {}, undefined, 'a file in claims'), new Error('GET a file in claims returned 404'));
+});
+
+test('objectsUrl is the address of the files in the backup bucket of one account', () => {
+  assert.equal(objectsUrl('acct'), OBJECTS);
 });
 
 test('storeBackup refuses to run without the account or the token, and calls nothing', async () => {
@@ -151,6 +215,17 @@ test('run as a command, it reads the file it is given and stops before any uploa
   assert.equal(run.status, 1);
   assert.match(run.stderr, /backup needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN/);
   assert.match(spawnSync(process.execPath, [script, `${script}.missing`], { env, encoding: 'utf8' }).stderr, /ENOENT/);
+});
+
+test('run as a command on a Sunday, it reports both files it stored and how many it deleted', () => {
+  const script = fileURLToPath(new URL('./backup.mjs', import.meta.url));
+  const fake = `const Real = Date;
+    globalThis.Date = class extends Real { constructor() { super('2026-12-20T09:17:05Z'); } };
+    globalThis.fetch = async (url) => ({ ok: true, status: 200, json: async () => ({ result: url.endsWith('prefix=nightly-') ? ${JSON.stringify([1, 2, 3, 4].map((n) => ({ key: NIGHT(n) })))}.concat({ key: 'nightly-20261220T091705Z-7.tar.gz' }) : [{ key: 'weekly-20261220T091705Z-7.tar.gz' }] }) });`;
+  const env = { ...process.env, ...ENV, GITHUB_RUN_ID: '7' };
+  const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(fake)}`, script, script], { env, encoding: 'utf8' });
+  assert.equal(run.stderr, '');
+  assert.equal(run.stdout, 'backup: stored nightly-20261220T091705Z-7.tar.gz and weekly-20261220T091705Z-7.tar.gz in lit-and-found-backups and deleted 2 older\n');
 });
 
 test('the backup workflow stores the dump through this script and never as a workflow artifact', () => {

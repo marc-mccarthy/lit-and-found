@@ -2,7 +2,8 @@ name: Backup
 
 # Supabase's free plan keeps no backups, so PROD's database is dumped every night into a private R2
 # bucket, which keeps the newest three and one from Sunday. Sign-in sessions and tokens are left
-# out; photo files are not included (only their rows). Never a workflow artifact: this repo is public.
+# out. The files in the photos and claims storage buckets are copied to the same bucket; a file
+# deleted from storage leaves the copy 30 days later. Never a workflow artifact: this repo is public.
 on:
   schedule:
     - cron: '17 9 * * *'
@@ -48,3 +49,8 @@ jobs:
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL node scripts/backup.mjs backup.tar.gz
+
+      - name: Copy new and changed photo files and remove those deleted 30 days ago
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u EXPO_PUBLIC_SUPABASE_KEY -u EXPO_PUBLIC_CONTACT_EMAIL -u EXPO_PUBLIC_TURNSTILE_SITE_KEY -u EXPO_PUBLIC_ROOT_DOMAIN node scripts/backup-photos.mjs
