@@ -12,6 +12,13 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Repo and pipeline
 
+- [ ] Bring the pipeline in line with the one-file standard in `~/repos/CLAUDE.md`. Checked
+  2026-12-24: `ci.yml:6,8` has `paths-ignore` on both triggers; `branch-flow.yml` is its own
+  file; the job is `check` (`ci.yml:14`), not `test`, and there is no `gate` job; Node 26 is
+  written in `ci.yml:44,117` with no `.node-version` file; `wrangler.jsonc:15` has an `env` block
+  and `scripts/deploy.mjs:27` deploys with `--env dev` instead of `WORKER_NAME`.
+- [ ] `pnpm exec prettier --check package.json` fails: "Cannot find package
+  '@nice-move/prettier-plugin-package-json'". Add the plugin or drop it from the Prettier config.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
