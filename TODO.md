@@ -28,12 +28,11 @@ was checked. Delete an item in the same commit that finishes it.
 The standard is `~/repos/CLAUDE.md` ("Phone apps") and `~/repos/docs/new-mobile-app.md`. Re-read
 both before starting: they change. Each item below was checked against the files on 2026-12-24.
 
-- [ ] Two copies, not three. `app.config.ts:6-10` has `development`, `preview` and `production`,
-  each with its own id under `com.litandfound.app`; the standard has prod
-  `com.mccorlabs.litandfound` and dev `com.mccorlabs.litandfound.dev`. Change the two ids, drop
+- [ ] Two copies, not three. `app.config.ts:6-10` has `development`, `preview` and `production`;
+  the ids are now `com.mccorlabs.litandfound`, `.dev` and `.preview` (owner's OK 2026-12-24). Drop
   the `preview` variant and id, and name the variants `dev` and `prod`. Nothing is built yet (Expo
-  lists zero builds for `@mccarthy-labs/lit-and-found`), so the ids can still change. Owner's OK
-  on the `com.mccorlabs` prefix first: an id cannot change once an app is in a store.
+  lists zero builds for `@mccarthy-labs/lit-and-found`), and the owner may still change the prefix
+  before the store accounts exist: an id cannot change once an app is in a store.
 - [ ] `eas.json` profiles are `development`, `preview`, `production`; the standard names them
   `local`, `dev`, `prod`, reading Expo's `development`, `preview` and `production` environments.
   Fill the `prod` submit profile (`eas.json:26` is `{}`).

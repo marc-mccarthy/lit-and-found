@@ -60,7 +60,7 @@ What each **app** gets on its own:
 |---|---|---|
 | Git repository | GitHub | One per app |
 | Expo project | The Expo organization | Created by `eas init` |
-| App id (bundle id and package name) | The app's config | Permanent once published, for example `com.litandfound.app` |
+| App id (bundle id and package name) | The app's config | Permanent once published, for example `com.mccorlabs.litandfound` |
 | Android upload key | Created and kept by Expo, backup in 1Password | One per app; Google holds the real signing key |
 | iPhone provisioning profiles | Created and kept by Expo | One per app; renewed automatically |
 | Firebase project and `google-services.json` | Firebase, file in the repo | Android push alerts |
@@ -240,9 +240,9 @@ Use one id per variant. Once an id is in a store it can never change:
 
 | Variant | Example id | Who sees it |
 |---|---|---|
-| production | `com.litandfound.app` | The stores |
-| preview | `com.litandfound.app.preview` | Testers' phones |
-| development | `com.litandfound.app.dev` | Your phone while building |
+| production | `com.mccorlabs.litandfound` | The stores |
+| preview | `com.mccorlabs.litandfound.preview` | Testers' phones |
+| development | `com.mccorlabs.litandfound.dev` | Your phone while building |
 
 The usual pattern is `com.<brand or company>.<app>`.
 
@@ -286,7 +286,7 @@ After the first Android build exists, come back to this menu, choose **Keystore*
 
 ### 6.5 Android push alerts (Firebase)
 
-1. Open https://console.firebase.google.com, create a project named `<app>`, and add an **Android app** with the production package name (for example `com.litandfound.app`). Add the preview and dev ids too if you test alerts on them.
+1. Open https://console.firebase.google.com, create a project named `<app>`, and add an **Android app** with the production package name (for example `com.mccorlabs.litandfound`). Add the preview and dev ids too if you test alerts on them.
 2. Download `google-services.json`, put it in the app's root folder, and set `android.googleServicesFile` to `./google-services.json` in the app config. This file holds only public ids and may be committed.
 3. In Firebase: **Project settings** > **Service accounts** > **Generate new private key**. Store the `.json` in the app's 1Password vault.
 4. Upload it to Expo: run `eas credentials --platform android`, choose `production` > **Google Service Account** > **Manage your Google Service Account Key for Push Notifications (FCM V1)** > upload. This is a different slot from the Play Store key; uploading to the wrong slot does nothing.
@@ -403,7 +403,7 @@ Already done: this Mac (Phase 0), the Expo organization `mccarthy-labs` (Phase 5
 2. Phases 2 and 3: Apple and Google organization accounts, the Team API key, the push key, the Play service account key.
 3. Phase 4: the company vault in 1Password.
 4. Phase 5.3: the robot token.
-5. Phase 6 in this repository: `eas credentials` for both platforms, then the Firebase project with `com.litandfound.app`. Then push the app's public settings to Expo:
+5. Phase 6 in this repository: `eas credentials` for both platforms, then the Firebase project with `com.mccorlabs.litandfound`. Then push the app's public settings to Expo:
 
 ```sh
 pnpm eas:env
