@@ -200,6 +200,19 @@ test('objectsUrl is the address of the files in the backup bucket of one account
   assert.equal(objectsUrl('acct'), OBJECTS);
 });
 
+test('storeBackup finds its new dump on the second page of the listing', async () => {
+  const deleted = [];
+  const fetch = async (url, { method }) => {
+    if (method === 'DELETE') deleted.push(url.slice(OBJECTS.length + 1));
+    if (method !== 'GET') return { ok: true, status: 200, json: async () => ({}) };
+    if (url === LIST('weekly-')) return { ok: true, status: 200, json: async () => ({ result: [] }) };
+    const first = { result: [NIGHT(1), NIGHT(2), NIGHT(3)].map((key) => ({ key })), result_info: { is_truncated: true, cursor: 'c' } };
+    return { ok: true, status: 200, json: async () => (url.includes('cursor=c') ? { result: [{ key: NIGHT(4) }] } : first) };
+  };
+  assert.deepEqual(await storeBackup('bytes', [NIGHT(4)], ENV, fetch), [NIGHT(1)]);
+  assert.deepEqual(deleted, [NIGHT(1)]);
+});
+
 test('storeBackup refuses to run without the account or the token, and calls nothing', async () => {
   for (const env of [{}, { CLOUDFLARE_ACCOUNT_ID: 'acct' }, { CLOUDFLARE_API_TOKEN: 'cf' }]) {
     const { calls, fetch } = bucket([]);

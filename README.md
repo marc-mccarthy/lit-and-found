@@ -686,11 +686,11 @@ and `data.sql` afterwards: they hold users' email addresses.
 
 The photo files are in the same bucket under `photos/` and `claims/`, each at the path it has in
 storage (the `path_full` and `path_thumb` columns of the `photos` table, and `photo_path` of
-`owner_claims`). This restore has not been tried yet either. To restore one photo, download it and
-upload it to the same path in the storage bucket, in the Supabase dashboard:
+`owner_claims`). This restore has not been tried yet either. To restore one photo, download it under
+its own file name and upload it to the same folder of the storage bucket, in the Supabase dashboard:
 
 ```bash
-op run --env-file=app.prod.env -- pnpm exec wrangler r2 object get 'lit-and-found-backups/photos/<path>' --remote --file photo.jpg
+op run --env-file=app.prod.env -- pnpm exec wrangler r2 object get 'lit-and-found-backups/photos/<folder>/<file name>' --remote --file '<file name>'
 ```
 
 After a restore into a new project, put the photo files back within 30 days: the nightly run
