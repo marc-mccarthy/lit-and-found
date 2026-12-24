@@ -218,6 +218,10 @@ both before starting: they change. Each item below was checked against the files
 
 - Cover OpenAI in the privacy policy: `/about` already says listings, photos and comments are
   checked by the OpenAI moderation service.
+- Let `rollback.yml` redeploy a commit from before the env files were folded into `app.*.env`
+  (`e3f073f`; those commits kept the deploy token in `deploy.env`, `README.md:666`): the owner
+  ruled that rollback follows the standard deploy pattern and reads only `app.<target>.env`, so
+  no exception is added.
 - "This Mac has no Xcode": Xcode 27.3 is installed (the iPhone run itself is under `## Later`).
 - Check the cron jobs exist (and turn on `pg_cron` by hand if a migration could not): all seven
   are scheduled on DEV and PROD.
