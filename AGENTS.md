@@ -1,10 +1,10 @@
 # Lit & Found
 
-Created: 2026-12-09 · Last updated: 2026-12-22
+Created: 2026-12-09 · Last updated: 2026-12-24
 
 Lit & Found: a Google Maps for Christmas and holiday lights: a night map of displays, photos, stars, lit-tonight
 check-ins and the best lights routes. One Expo codebase, web first, iPhone and Android next, on
-Supabase (Postgres + PostGIS). `AGENTS.md` is a symlink to this file. What it does, setup and
+Supabase (Postgres + PostGIS). `CLAUDE.md` imports this file. What it does, setup and
 checks: `README.md`. Open work: `TODO.md`.
 
 ## How the app works
