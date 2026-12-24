@@ -854,13 +854,13 @@ glowsota/
 
 ### Core libraries
 
-`expo-router`, `@maplibre/maplibre-react-native`, `maplibre-gl` + `react-map-gl`, `@supabase/supabase-js`, `@tanstack/react-query` (caching and retries), `expo-image` (fast cached images with blurhash), `expo-image-picker`, `expo-image-manipulator`, `expo-location`, `expo-notifications`, `expo-apple-authentication`, `@react-native-google-signin/google-signin`, `@sentry/react-native`, `posthog-react-native`. Run `npx expo-doctor` after adding each one; it flags libraries that do not support the New Architecture.
+`expo-router`, `@maplibre/maplibre-react-native`, `maplibre-gl` + `react-map-gl`, `@supabase/supabase-js`, `@tanstack/react-query` (caching and retries), `expo-image` (fast cached images with blurhash), `expo-image-picker`, `expo-image-manipulator`, `expo-location`, `expo-notifications`, `expo-apple-authentication`, `@react-native-google-signin/google-signin`, `@sentry/react-native`, `posthog-react-native`. Run `pnpx expo-doctor` after adding each one; it flags libraries that do not support the New Architecture.
 
 ### First ten tasks
 
 - [ ] File the LLC online and request a D-U-N-S number
 - [ ] Buy glowsota.com and twinklecities.com at Namecheap
-- [ ] `npx create-expo-app@latest glowsota` and push to GitHub
+- [ ] `pnpx create-expo-app@latest glowsota` and push to GitHub
 - [ ] Create Supabase `glowsota-dev` (Free) and `glowsota-prod` (Pro); enable PostGIS, pg\_trgm, pg\_cron
 - [ ] Write and apply the first migration from the Data model section
 - [ ] Write `import-metrogis.ts`; load address points and road centerlines
