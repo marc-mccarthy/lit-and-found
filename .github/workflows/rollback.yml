@@ -50,4 +50,4 @@ jobs:
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           TARGET: ${{ inputs.target }}
-        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- node scripts/deploy.mjs $TARGET
+        run: op run --env-file=app.$TARGET.env -- node scripts/deploy.mjs $TARGET

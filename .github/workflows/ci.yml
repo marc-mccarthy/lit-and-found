@@ -126,14 +126,14 @@ jobs:
       - name: Migrate the database first
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
+        run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u SUPABASE_DB_URL sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
 
       # Not `pnpm run`: it would install every package here with the token set. deploy.mjs installs
       # in a clean copy and keeps secrets from everything but wrangler.
       - name: Build, check and deploy the site
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- node scripts/deploy.mjs $TARGET
+        run: op run --env-file=app.$TARGET.env -- node scripts/deploy.mjs $TARGET
 
       - name: Check the live site
         run: |
