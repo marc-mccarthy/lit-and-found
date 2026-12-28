@@ -244,5 +244,5 @@ test('run as a command on a Sunday, it reports both files it stored and how many
 test('the backup workflow stores the dump through this script and never as a workflow artifact', () => {
   const workflow = readFileSync(new URL('../.github/workflows/backup.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(workflow, /upload-artifact/);
-  assert.match(workflow, /-u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL node scripts\/backup\.mjs backup\.tar\.gz$/m);
+  assert.match(workflow, /-u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts\/backup\.mjs backup\.tar\.gz$/m);
 });

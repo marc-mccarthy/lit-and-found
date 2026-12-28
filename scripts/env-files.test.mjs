@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const lines = (path) => read(path).split('\n').filter(Boolean);
-const SECRETS = ['SUPABASE_DB_URL', 'SUPABASE_ACCESS_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
+const SECRETS = ['SUPABASE_DB_URL', 'SUPABASE_ACCESS_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'GEOAPIFY_KEY'];
 
 test('each env file holds only references to its own 1Password item, with no public prefix on a field', () => {
   for (const [file, item] of [['app.dev.env', 'Lit and Found Dev'], ['app.prod.env', 'Lit and Found Prod']]) {

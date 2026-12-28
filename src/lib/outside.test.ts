@@ -39,8 +39,8 @@ describe('the outside services', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     const calls = fakeFetch({ features: [], code: 'Ok', durations: [[0]], routes: [], current: { temperature_2m: 20, wind_speed_10m: 5 } });
     const here = { lng: -93.2, lat: 44.97 };
-    await geoapifyGeocoder('https://places.example', 'k1').search('Edina', null);
-    await geoapifyTreats('https://places.example', 'k1')(here);
+    await geoapifyGeocoder('https://places.example').search('Edina', null);
+    await geoapifyTreats('https://places.example')(here);
     await osrmRouter('https://osrm.example').table([here, here], 'drive');
     await openMeteo('https://weather.example').windChill(here);
     expect(calls.map(([url]) => new URL(url).host)).toEqual(['places.example', 'places.example', 'osrm.example', 'weather.example']);

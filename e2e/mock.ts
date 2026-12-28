@@ -82,7 +82,7 @@ function isError(v: unknown): v is RpcError {
   return typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
 }
 
-/** A Geoapify answer: features or an HTTP status, given the query ('' for a places lookup) and the whole URL. */
+/** The site's place search answer: features or an HTTP status, given the query ('' for a treats lookup) and the whole URL. */
 export type Geocode = (query: string, url: URL) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */

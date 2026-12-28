@@ -148,14 +148,19 @@ both before starting: they change. Each item below was checked against the files
 
 ### Accounts and paid services (before inviting the public)
 
-- [ ] Place search runs on Geoapify's free plan (3,000 requests a day, `src/lib/geocoder.ts`). The
-  keys are not fully locked down. Each key has an origin filter (prod: the prod site; dev: the dev
-  site and `http://localhost:8081`), which refuses other websites, but a request that sends no
-  origin still gets through, so a key copied from the site's code works from a script. Checked
-  2026-12-28 with `curl`: another site's origin got 401, no origin got 200, on both keys. Find a
-  better way to close this, such as sending searches through the Worker so the key never reaches
-  the browser, and make sure the phone apps still work with it: they send no origin, so today
-  they depend on that gap, and place search in the apps has not been tried with these keys.
+- [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
+  allows each visitor address 30 requests a minute. Two things are left:
+  - After the first DEV deploy of this, add a Cloudflare Access bypass for
+    `dev.lit-and-found.mccorlabs.com/api/places/*`. DEV sits behind Access, so until then the app
+    run on this Mac (`pnpm deploy:local`) and a DEV phone app get no place results. Then check the
+    search from `http://localhost:8081` and from a phone app. Owner's OK first: it opens that one
+    path on DEV to the public. Checked 2026-12-28: `scripts/deploy.mjs` sets `DEV_ORIGIN`, and no
+    bypass exists yet.
+  - Once the Apple and Google developer accounts exist, make the two routes accept only the real
+    apps: `@expo/app-integrity` (Apple App Attest and Google Play Integrity), checked in the
+    Worker. Not before: it needs both accounts, does not run on a simulator or emulator, and is
+    in alpha (Expo docs, read 2026-12-28). Until then a script can still call the routes, and only
+    the per-visitor limit holds it back.
 - [ ] Routes: the public OSRM server is for "reasonable, non-commercial use", at most 1 request a
   second (OSRM wiki, Demo server). Run OSRM on Minnesota data or use a paid router, and set
   `EXPO_PUBLIC_ROUTER_URL`; a foot profile there can replace the straight-line walk estimate.

@@ -1,5 +1,5 @@
 import { roundPoint } from '@/lib/near';
-import { outsideFetch } from '@/lib/outside';
+import { outsideFetch, SITE } from '@/lib/outside';
 import { meters } from '@/lib/router';
 
 export type LngLat = { lng: number; lat: number };
@@ -66,25 +66,24 @@ type Fetcher = (url: string, init: { signal?: AbortSignal }) => Promise<Pick<Res
 
 async function features(url: URL, fetcher: Fetcher, signal?: AbortSignal): Promise<Feature[]> {
   const res = await fetcher(url.toString(), { signal });
-  // The address holds the key, so an error names only the status.
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
   return ((await res.json()) as { features?: Feature[] }).features ?? [];
 }
 
-/** Geoapify's free plan: 3,000 requests a day, and its name shown beside the results; callers debounce and cache. */
-export function geoapifyGeocoder(base: string, key: string, fetcher: Fetcher = outsideFetch): Geocoder {
+/**
+ * The site's own place search (`worker/places.mjs`), which asks Geoapify with a key the app never carries. Its free
+ * plan gives 3,000 requests a day and wants its name shown beside the results; callers debounce and cache.
+ */
+export function geoapifyGeocoder(base: string, fetcher: Fetcher = outsideFetch): Geocoder {
   return {
     async search(query, near, signal) {
-      const url = new URL('/v1/geocode/autocomplete', base);
+      const url = new URL('/api/places/search', base);
       url.searchParams.set('text', query);
-      url.searchParams.set('limit', '5');
-      url.searchParams.set('lang', 'en');
-      url.searchParams.set('format', 'geojson');
-      // A match in another country is never the house someone means here.
-      url.searchParams.set('filter', 'countrycode:us');
       // About 1 km: enough to rank by, without telling an outside service which house the map opened on.
-      if (near) url.searchParams.set('bias', `proximity:${near.lng.toFixed(2)},${near.lat.toFixed(2)}`);
-      url.searchParams.set('apiKey', key);
+      if (near) {
+        url.searchParams.set('lng', near.lng.toFixed(2));
+        url.searchParams.set('lat', near.lat.toFixed(2));
+      }
       return (await features(url, fetcher, signal)).map(geoapifyPlace).filter((p): p is Place => p !== null);
     },
   };
@@ -94,8 +93,6 @@ export function geoapifyGeocoder(base: string, key: string, fetcher: Fetcher = o
 export type Treat = LngLat & { name: string; address: string; hoursUrl: string };
 
 export const TREAT_METERS = 800;
-const ASKED_METERS = 1000;
-const TREAT_CATEGORIES = ['catering.cafe', 'catering.ice_cream', 'commercial.food_and_drink.bakery', 'commercial.food_and_drink.confectionery', 'commercial.food_and_drink.chocolate'];
 
 /** The nearest treat within `TREAT_METERS` of the point, or null; a paid provider can replace the free one. */
 export type TreatFinder = (at: LngLat, signal?: AbortSignal) => Promise<Treat | null>;
@@ -113,17 +110,13 @@ export function geoapifyTreat(f: Feature): Treat | null {
   return { name: p.name, address, lng, lat, hoursUrl: url.toString() };
 }
 
-/** Geoapify's places search for treats, asked from about 100 m off the point, as the router is; the 800 m check uses the real point. */
-export function geoapifyTreats(base: string, key: string, fetcher: Fetcher = outsideFetch): TreatFinder {
+/** The site's treats search, asked from about 100 m off the point, as the router is; the 800 m check uses the real point. */
+export function geoapifyTreats(base: string, fetcher: Fetcher = outsideFetch): TreatFinder {
   return async (at, signal) => {
     const asked = roundPoint(at);
-    const url = new URL('/v2/places', base);
-    url.searchParams.set('categories', TREAT_CATEGORIES.join(','));
-    url.searchParams.set('filter', `circle:${asked.lng},${asked.lat},${ASKED_METERS}`);
-    url.searchParams.set('bias', `proximity:${asked.lng},${asked.lat}`);
-    url.searchParams.set('limit', '10');
-    url.searchParams.set('lang', 'en');
-    url.searchParams.set('apiKey', key);
+    const url = new URL('/api/places/treats', base);
+    url.searchParams.set('lng', String(asked.lng));
+    url.searchParams.set('lat', String(asked.lat));
     const near = (await features(url, fetcher, signal))
       .map(geoapifyTreat)
       .filter((t): t is Treat => t !== null && meters(t, at) <= TREAT_METERS)
@@ -132,7 +125,7 @@ export function geoapifyTreats(base: string, key: string, fetcher: Fetcher = out
   };
 }
 
-const GEOCODER_URL = process.env.EXPO_PUBLIC_GEOCODER_URL ?? 'https://api.geoapify.com';
-const GEOAPIFY_KEY = process.env.EXPO_PUBLIC_GEOAPIFY_KEY ?? '';
-export const geocoder = geoapifyGeocoder(GEOCODER_URL, GEOAPIFY_KEY);
-export const findTreat = geoapifyTreats(GEOCODER_URL, GEOAPIFY_KEY);
+// Each copy asks its own site; a build with no address set asks the live one.
+const GEOCODER_URL = process.env.EXPO_PUBLIC_GEOCODER_URL ?? SITE;
+export const geocoder = geoapifyGeocoder(GEOCODER_URL);
+export const findTreat = geoapifyTreats(GEOCODER_URL);

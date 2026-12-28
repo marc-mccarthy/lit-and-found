@@ -747,7 +747,7 @@ test.describe('controls behind a tap are in the feature list', () => {
       post_display: rpcError(400, 'duplicate:maple-street-lights'),
       add_to_tour: () => 1,
     };
-    await mockBackend(page, mocks, (_query, url) => (url.pathname === '/v2/places' ? [cafe] : []), tours);
+    await mockBackend(page, mocks, (_query, url) => (url.pathname === '/api/places/treats' ? [cafe] : []), tours);
     await mockRouting(page);
     await page.goto('/add');
     await named(page, 'button', 'My house').click();

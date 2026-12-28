@@ -82,35 +82,35 @@ describe('geoapifyPlace', () => {
 describe('geoapifyGeocoder', () => {
   it('asks near the given point, rounded to about 1 km, and returns places', async () => {
     const fetcher = jest.fn(async (_url: string) => ({ ok: true, status: 200, json: async () => ({ features: [feature('city', { name: 'Edina', state: 'Minnesota' })] }) }));
-    const places = await geoapifyGeocoder('http://geo.test', 'k1', fetcher).search('edina', { lng: -93.2049, lat: 44.9712 });
+    const places = await geoapifyGeocoder('http://geo.test', fetcher).search('edina', { lng: -93.2049, lat: 44.9712 });
     const url = new URL(fetcher.mock.calls[0][0]);
-    expect(url.origin + url.pathname).toBe('http://geo.test/v1/geocode/autocomplete');
-    expect(Object.fromEntries(url.searchParams)).toEqual({ text: 'edina', limit: '5', lang: 'en', format: 'geojson', filter: 'countrycode:us', bias: 'proximity:-93.20,44.97', apiKey: 'k1' });
+    expect(url.origin + url.pathname).toBe('http://geo.test/api/places/search');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ text: 'edina', lng: '-93.20', lat: '44.97' });
     expect(places.map((p) => p.label)).toEqual(['Edina']);
   });
 
   it('passes the abort signal on, and skips results it cannot show', async () => {
     const signal = new AbortController().signal;
     const fetcher = jest.fn(async (_url: string, _init: { signal?: AbortSignal }) => ({ ok: true, status: 200, json: async () => ({ features: [feature('building', {}), feature('city', { name: 'Edina' })] }) }));
-    const places = await geoapifyGeocoder('http://geo.test', 'k1', fetcher).search('edina', null, signal);
+    const places = await geoapifyGeocoder('http://geo.test', fetcher).search('edina', null, signal);
     expect(fetcher.mock.calls[0][1]).toEqual({ signal });
     expect(places.map((p) => p.label)).toEqual(['Edina']);
   });
 
   it('finds nothing when the answer has no results', async () => {
     const fetcher = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }));
-    expect(await geoapifyGeocoder('http://geo.test', 'k1', fetcher).search('edina', null)).toEqual([]);
+    expect(await geoapifyGeocoder('http://geo.test', fetcher).search('edina', null)).toEqual([]);
   });
 
-  it('asks for US matches only, with no point to rank by when there is none', async () => {
+  it('sends no point to rank by when there is none', async () => {
     const fetcher = jest.fn(async (_url: string) => ({ ok: true, status: 200, json: async () => ({ features: [] }) }));
-    await geoapifyGeocoder('http://geo.test', 'k1', fetcher).search('1 maple st', null);
-    expect(Object.fromEntries(new URL(fetcher.mock.calls[0][0]).searchParams)).toEqual({ text: '1 maple st', limit: '5', lang: 'en', format: 'geojson', filter: 'countrycode:us', apiKey: 'k1' });
+    await geoapifyGeocoder('http://geo.test', fetcher).search('1 maple st', null);
+    expect(Object.fromEntries(new URL(fetcher.mock.calls[0][0]).searchParams)).toEqual({ text: '1 maple st' });
   });
 
   it('fails loudly when the service answers with an error', async () => {
     const fetcher = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
-    await expect(geoapifyGeocoder('http://geo.test', 'k1', fetcher).search('edina', null)).rejects.toThrow('Place search failed (429)');
+    await expect(geoapifyGeocoder('http://geo.test', fetcher).search('edina', null)).rejects.toThrow('Place search failed (429)');
   });
 });
 
@@ -127,7 +127,7 @@ describe('the app\'s geocoder', () => {
     set(env);
     try {
       await jest.isolateModulesAsync(async () => {
-        jest.doMock('@/lib/outside', () => ({ outsideFetch: fetched }));
+        jest.doMock('@/lib/outside', () => ({ ...jest.requireActual<typeof import('./outside')>('./outside'), outsideFetch: fetched }));
         const { geocoder, findTreat } = jest.requireActual<typeof import('./geocoder')>('./geocoder');
         await geocoder.search('edina', null);
         await findTreat({ lng: -93, lat: 45 });
@@ -135,12 +135,12 @@ describe('the app\'s geocoder', () => {
     } finally {
       set(saved);
     }
-    return fetched.mock.calls.map(([url]) => `${new URL(url).origin} ${new URL(url).searchParams.get('apiKey')}`);
+    return fetched.mock.calls.map(([url]) => new URL(url).origin + new URL(url).pathname);
   };
 
-  it('asks Geoapify with the build\'s key unless the build names another address', async () => {
-    expect(await asked({ EXPO_PUBLIC_GEOCODER_URL: undefined, EXPO_PUBLIC_GEOAPIFY_KEY: 'k2' })).toEqual(['https://api.geoapify.com k2', 'https://api.geoapify.com k2']);
-    expect(await asked({ EXPO_PUBLIC_GEOCODER_URL: 'http://geo.test', EXPO_PUBLIC_GEOAPIFY_KEY: undefined })).toEqual(['http://geo.test ', 'http://geo.test ']);
+  it('asks the site the build names, or the live site when it names none', async () => {
+    expect(await asked({ EXPO_PUBLIC_GEOCODER_URL: 'http://geo.test', EXPO_PUBLIC_ROOT_DOMAIN: 'example.org' })).toEqual(['http://geo.test/api/places/search', 'http://geo.test/api/places/treats']);
+    expect(await asked({ EXPO_PUBLIC_GEOCODER_URL: undefined, EXPO_PUBLIC_ROOT_DOMAIN: 'example.org' })).toEqual(['https://lit-and-found.example.org/api/places/search', 'https://lit-and-found.example.org/api/places/treats']);
   });
 });
 
@@ -170,19 +170,16 @@ describe('geoapifyTreats', () => {
 
   it('asks near the point, rounded to about 100 m, for cafes, ice cream and dessert places', async () => {
     const fetcher = jest.fn(async (_url: string) => ({ ok: true, status: 200, json: async () => ({ features: [] }) }));
-    expect(await geoapifyTreats('http://geo.test', 'k1', fetcher)(at)).toBeNull();
+    expect(await geoapifyTreats('http://geo.test', fetcher)(at)).toBeNull();
     const url = new URL(fetcher.mock.calls[0][0]);
-    expect(url.origin + url.pathname).toBe('http://geo.test/v2/places');
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      categories: 'catering.cafe,catering.ice_cream,commercial.food_and_drink.bakery,commercial.food_and_drink.confectionery,commercial.food_and_drink.chocolate',
-      filter: 'circle:-93.281,44.95,1000', bias: 'proximity:-93.281,44.95', limit: '10', lang: 'en', apiKey: 'k1',
-    });
+    expect(url.origin + url.pathname).toBe('http://geo.test/api/places/treats');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ lng: '-93.281', lat: '44.95' });
   });
 
   it('passes the abort signal on, and finds nothing when the answer has no results', async () => {
     const signal = new AbortController().signal;
     const fetcher = jest.fn(async (_url: string, _init: { signal?: AbortSignal }) => ({ ok: true, status: 200, json: async () => ({}) }));
-    expect(await geoapifyTreats('http://geo.test', 'k1', fetcher)(at, signal)).toBeNull();
+    expect(await geoapifyTreats('http://geo.test', fetcher)(at, signal)).toBeNull();
     expect(fetcher.mock.calls[0][1]).toEqual({ signal });
   });
 
@@ -190,7 +187,7 @@ describe('geoapifyTreats', () => {
     const distance = jest.spyOn(router, 'meters').mockReturnValue(800);
     try {
       const fetcher = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ features: [cafe('Edge Cafe', [at.lng, at.lat])] }) }));
-      expect(await geoapifyTreats('http://geo.test', 'k1', fetcher)(at)).toMatchObject({ name: 'Edge Cafe' });
+      expect(await geoapifyTreats('http://geo.test', fetcher)(at)).toMatchObject({ name: 'Edge Cafe' });
     } finally {
       distance.mockRestore();
     }
@@ -200,15 +197,15 @@ describe('geoapifyTreats', () => {
     // 0.001 degrees of latitude is about 111 m.
     const features = [cafe('Far Cafe', [at.lng, at.lat + 0.009]), cafe('Second', [at.lng, at.lat + 0.004]), cafe('Cocoa Corner', [at.lng, at.lat + 0.002], { housenumber: '12', street: 'Main St', city: 'Edina' }), { geometry: { coordinates: [at.lng, at.lat] }, properties: {} }];
     const fetcher = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ features }) }));
-    const treat = await geoapifyTreats('http://geo.test', 'k1', fetcher)(at);
+    const treat = await geoapifyTreats('http://geo.test', fetcher)(at);
     expect(treat).toMatchObject({ name: 'Cocoa Corner', address: '12 Main St, Edina', lng: at.lng, lat: at.lat + 0.002 });
     expect(new URL(treat!.hoursUrl).searchParams.get('query')).toBe('Cocoa Corner, 12 Main St, Edina');
     const far = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ features: [features[0]] }) }));
-    expect(await geoapifyTreats('http://geo.test', 'k1', far)(at)).toBeNull();
+    expect(await geoapifyTreats('http://geo.test', far)(at)).toBeNull();
   });
 
   it('fails loudly when the service answers with an error', async () => {
     const fetcher = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }));
-    await expect(geoapifyTreats('http://geo.test', 'k1', fetcher)(at)).rejects.toThrow('Place search failed (503)');
+    await expect(geoapifyTreats('http://geo.test', fetcher)(at)).rejects.toThrow('Place search failed (503)');
   });
 });

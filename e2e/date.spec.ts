@@ -15,7 +15,7 @@ const CAFE = { geometry: { coordinates: [CENTER.lng - 0.002, CENTER.lat - 0.002]
 async function start(page: Page, mocks: Mocks, treats: object[]) {
   const places: URL[] = [];
   const geocode: Geocode = (_q, url) => {
-    if (url.pathname !== '/v2/places') return [];
+    if (url.pathname !== '/api/places/treats') return [];
     places.push(url);
     return treats;
   };
@@ -57,7 +57,7 @@ test('date night is a short walk past favored displays that ends at a nearby caf
   await page.screenshot({ path: `test-results/screens/${info.project.name}-date-night.png` });
   expect(asked.at(-1)).toMatchObject({ p_goal: 'date' });
   // The lookup gets the last stop to about 100 m.
-  expect(places.at(-1)!.searchParams.get('filter')).toMatch(/^circle:-?\d+(\.\d{1,3})?,-?\d+(\.\d{1,3})?,1000$/);
+  for (const name of ['lng', 'lat']) expect(places.at(-1)!.searchParams.get(name)).toMatch(/^-?\d+(\.\d{1,3})?$/);
 
   await page.getByRole('link', { name: 'Check the hours for Cocoa Corner' }).click();
   expect(new URL((await opened(page))[0]).searchParams.get('query')).toBe('Cocoa Corner, 12 Main St, Minneapolis');
@@ -84,7 +84,7 @@ test('with no cafe or dessert place near the last stop, the walk loops back to t
 
 test('a place search that never answers still gives the walk, looping back', async ({ page }) => {
   await start(page, { route_stops: STOPS }, [CAFE]);
-  await page.route(`${MOCK_GEOCODER}/v2/places**`, () => new Promise<void>(() => {}));
+  await page.route(`${MOCK_GEOCODER}/api/places/treats**`, () => new Promise<void>(() => {}));
   await page.getByRole('button', { name: /^Plan route$/ }).click();
   await expect(page.getByText('Then back to the start: no cafe or dessert place is a short walk from the last stop.')).toBeVisible({ timeout: 15_000 });
 });
