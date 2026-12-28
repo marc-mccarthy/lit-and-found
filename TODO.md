@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-24
+Created: 2026-12-18 · Last updated: 2026-12-28
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -148,10 +148,13 @@ both before starting: they change. Each item below was checked against the files
 
 ### Accounts and paid services (before inviting the public)
 
-- [ ] Place search: Photon's public server allows only "very occasional searches" since 2026-12-07
-  (komoot/photon PR #1169 and README), and the search box sends one per typing pause. Run a Photon
-  instance or move `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per the design), then set `EXPO_PUBLIC_GEOCODER_URL` or
-  the key. The most pressing one.
+- [ ] Place search runs on Geoapify's free plan (3,000 requests a day, `src/lib/geocoder.ts`). Two
+  things are left, both the owner's. In Geoapify's dashboard, restrict the key to
+  `lit-and-found.mccorlabs.com` and `dev.lit-and-found.mccorlabs.com`: it ships in the site's code,
+  so anyone can copy it. And email info@geoapify.com to confirm this site may use the Free plan in
+  production: the pricing page says yes, the terms page says "with some limitations". Checked
+  2026-12-28: both pages. The phone apps send no web address, so a restriction by address would
+  block them; ask Geoapify how to restrict a key used by an app before the store release.
 - [ ] Routes: the public OSRM server is for "reasonable, non-commercial use", at most 1 request a
   second (OSRM wiki, Demo server). Run OSRM on Minnesota data or use a paid router, and set
   `EXPO_PUBLIC_ROUTER_URL`; a foot profile there can replace the straight-line walk estimate.

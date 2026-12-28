@@ -283,6 +283,23 @@ describe('SearchBox', () => {
       expect(live().getAttribute('style')).toBe(HIDDEN);
       expect(sheet(live())).toEqual([]);
       expect(box.lastElementChild).toBe(live());
+      const credit = box.children[2];
+      expect(box.children).toHaveLength(4);
+      expect(credit.textContent).toBe('Powered by Geoapify');
+      await expectStyle(credit, [s.dim, { paddingHorizontal: 14, paddingVertical: 6, borderTopWidth: 1, borderColor: '#27304f' }], true);
+    });
+
+    it('credits Geoapify under a list with an address or a place, and never under displays alone or a closed list', async () => {
+      const credited = (box: HTMLElement) => [...box.children].some((el) => el.textContent === 'Powered by Geoapify');
+      for (const [rows, shown] of [[[CANDY], false], [[CANDY, FRANCE], true], [[EDINA], true], [[], false]] as const) {
+        search.mockResolvedValue(found([...rows]));
+        const { box, look, key } = await draw();
+        await look('edi');
+        expect(credited(box)).toBe(shown);
+        await key('Escape');
+        expect(credited(box)).toBe(false);
+        cleanup();
+      }
     });
 
     it('says when nothing was found, naming what was typed', async () => {

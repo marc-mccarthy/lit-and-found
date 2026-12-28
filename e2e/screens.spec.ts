@@ -36,8 +36,8 @@ const FOUND = [
   { slug: 'maple-grove-glow', title: 'Maple Grove Holiday Glow on the Lake', city: 'Maple Grove', lng: -93.45, lat: 45.07 },
 ];
 const PLACES = [
-  { geometry: { coordinates: [-93.46, 45.07] }, properties: { type: 'city', name: 'Maple Grove', city: 'Maple Grove', state: 'Minnesota', country: 'United States' } },
-  { geometry: { coordinates: [-93.1, 44.9] }, properties: { type: 'street', name: 'Maple Street', city: 'St Paul', state: 'Minnesota', country: 'United States' } },
+  { geometry: { coordinates: [-93.46, 45.07] }, properties: { result_type: 'city', name: 'Maple Grove', city: 'Maple Grove', state: 'Minnesota', country: 'United States' } },
+  { geometry: { coordinates: [-93.1, 44.9] }, properties: { result_type: 'street', name: 'Maple Street', city: 'St Paul', state: 'Minnesota', country: 'United States' } },
 ];
 
 test('search @screens', async ({ page }, info) => {

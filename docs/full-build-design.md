@@ -731,7 +731,7 @@ Keeps the back seat busy until the last stop.
 A walk through the lights that ends somewhere warm.
 
 1. **A new goal** in the route planner, "Date night", which sets walking and 30 to 60 minutes and favors displays tagged walk-through or photo spot.
-2. **The finish.** Near the last stop, the app looks up the nearest cafe, ice cream or dessert place (within 800 m) through the Photon geocoder's OpenStreetMap places, and makes it the route's end. If none is found, the walk loops back to the start. Photon may not include opening hours, so the finish says "Check hours" with a link.
+2. **The finish.** Near the last stop, the app looks up the nearest cafe, ice cream or dessert place (within 800 m) through Geoapify's places search, and makes it the route's end. If none is found, the walk loops back to the start. Geoapify may not include opening hours, so the finish says "Check hours" with a link.
 3. **A new tag**, "Photo spot", in the filter chips and the add form.
 4. **Getting there.** The maps buttons take you to the walk's start, as for any route.
 

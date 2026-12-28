@@ -90,7 +90,7 @@ describe('service worker routes', () => {
   test('data, sign-in, routing and search calls and any write always go to the network untouched', () => {
     expect(sw.routeFor(get('https://abc.supabase.co/rest/v1/rpc/displays_in_bbox'), APP, TILES)).toBeNull();
     expect(sw.routeFor(get('https://router.project-osrm.org/route/v1/driving/1,2;3,4'), APP, TILES)).toBeNull();
-    expect(sw.routeFor(get('https://photon.komoot.io/api?q=x'), APP, TILES)).toBeNull();
+    expect(sw.routeFor(get('https://api.geoapify.com/v1/geocode/autocomplete?text=x'), APP, TILES)).toBeNull();
     expect(sw.routeFor({ method: 'POST', url: `${APP}/`, mode: 'navigate' }, APP, TILES)).toBeNull();
     expect(sw.routeFor({ method: 'POST', url: `${TILES}/x`, mode: 'cors' }, APP, TILES)).toBeNull();
   });

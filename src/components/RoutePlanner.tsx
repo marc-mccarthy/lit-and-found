@@ -13,7 +13,7 @@ import { useAnnounce } from '@/lib/announce';
 import { useNow } from '@/lib/clock';
 import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
-import { findTreat, type LngLat, type Treat } from '@/lib/geocoder';
+import { findTreat, GEOAPIFY_CREDIT, type LngLat, type Treat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
 import type { Box } from '@/lib/mapView';
 import { DISTANCES, type Miles, milesText } from '@/lib/near';
@@ -103,7 +103,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Date night's finish, ringed as on the map so it does not read as part of the last stop. Photon rarely knows opening hours, so the person checks them before walking there. */
+/** Date night's finish, ringed as on the map so it does not read as part of the last stop. Geoapify rarely knows opening hours, so the person checks them before walking there. */
 function TreatRow({ treat }: { treat: Treat }) {
   return (
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }} testID="route-treat">
@@ -118,6 +118,7 @@ function TreatRow({ treat }: { treat: Treat }) {
           style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={[s.text, { color: c.glow, textDecorationLine: 'underline' }]}>Check hours</Text>
         </Pressable>
+        <Text style={s.dim}>{GEOAPIFY_CREDIT}</Text>
       </View>
     </View>
   );
