@@ -53,6 +53,7 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "lefthook": "2.3.3",
     "typescript": "~6.0.3",
     "wrangler": "4.157.0"
   },
@@ -74,7 +75,10 @@
     "test:e2e": "playwright test",
     "test:mutate": "TZ=America/Chicago stryker run",
     "test:mutate:node": "stryker run stryker.node.config.json",
-    "eas:env": "node scripts/eas-env.mjs"
+    "eas:env": "node scripts/eas-env.mjs",
+    "logs:dev": "op run --env-file=app.dev.env -- env -u SUPABASE_DB_URL -u SUPABASE_ACCESS_TOKEN -u GEOAPIFY_KEY sh -c 'pnpm exec wrangler tail \"$WORKER_NAME\" --format pretty'",
+    "logs:prod": "op run --env-file=app.prod.env -- env -u SUPABASE_DB_URL -u SUPABASE_ACCESS_TOKEN -u GEOAPIFY_KEY sh -c 'pnpm exec wrangler tail \"$WORKER_NAME\" --format pretty'",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "jest": {
     "preset": "jest-expo/web",

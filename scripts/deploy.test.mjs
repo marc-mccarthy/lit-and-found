@@ -3,22 +3,22 @@ import { test } from 'node:test';
 
 import { deploySteps, runSteps, stepEnv, workerSecrets } from './deploy.mjs';
 
-const PUBLIC = { EXPO_PUBLIC_SUPABASE_URL: 'https://db.example', EXPO_PUBLIC_SUPABASE_KEY: 'pk', EXPO_PUBLIC_ROOT_DOMAIN: 'example.org' };
+const PUBLIC = { EXPO_PUBLIC_SUPABASE_URL: 'https://db.example', EXPO_PUBLIC_SUPABASE_KEY: 'pk', EXPO_PUBLIC_ROOT_DOMAIN: 'example.org', WORKER_NAME: 'lights' };
 const VARS = ['--var', 'SUPABASE_URL:https://db.example', '--var', 'SUPABASE_KEY:pk'];
 
-test('deploySteps builds, checks and deploys PROD to the default Worker with its public settings', () => {
+test('deploySteps builds, checks and deploys PROD to the Worker the env file names, with its public settings', () => {
   assert.deepEqual(deploySteps('prod', PUBLIC), [
     ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
     ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['pnpm', ['exec', 'wrangler', 'deploy', ...VARS, '--var', 'SITE_ORIGIN:https://lit-and-found.example.org', '--secrets-file', 'worker-secrets.json']],
+    ['pnpm', ['exec', 'wrangler', 'deploy', '--name', 'lights', ...VARS, '--var', 'SITE_ORIGIN:https://lit-and-found.example.org', '--secrets-file', 'worker-secrets.json']],
   ]);
 });
 
-test('deploySteps deploys DEV to the dev Worker, which also answers the app run on this Mac', () => {
-  assert.deepEqual(deploySteps('dev', PUBLIC, 'kept.json').at(-1), [
+test('deploySteps deploys DEV to its own Worker, which also answers the app run on this Mac', () => {
+  assert.deepEqual(deploySteps('dev', { ...PUBLIC, WORKER_NAME: 'lights-dev' }, 'kept.json').at(-1), [
     'pnpm',
-    ['exec', 'wrangler', 'deploy', '--env', 'dev', ...VARS, '--var', 'SITE_ORIGIN:https://dev.lit-and-found.example.org', '--var', 'DEV_ORIGIN:http://localhost:8081', '--secrets-file', 'kept.json'],
+    ['exec', 'wrangler', 'deploy', '--name', 'lights-dev', ...VARS, '--var', 'SITE_ORIGIN:https://dev.lit-and-found.example.org', '--var', 'DEV_ORIGIN:http://localhost:8081', '--secrets-file', 'kept.json'],
   ]);
 });
 
@@ -53,6 +53,11 @@ test('runSteps runs each step in the copy and writes the secrets file only for t
     { path: '/copy/worker-secrets.json', text: '{"GEOAPIFY_KEY":"geo"}', options: { mode: 0o600 } },
     { command: 'pnpm', args: ['deploy'], options: { cwd: '/copy', stdio: 'inherit', env: { PATH: '/bin', CLOUDFLARE_API_TOKEN: 'cf' } } },
   ]);
+});
+
+test('deploySteps refuses to deploy without the Worker\'s name', () => {
+  const { WORKER_NAME: _, ...rest } = PUBLIC;
+  assert.throws(() => deploySteps('prod', rest), { message: 'deploy needs WORKER_NAME' });
 });
 
 test('deploySteps refuses any other target', () => {

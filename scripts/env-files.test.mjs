@@ -37,6 +37,11 @@ test('only the deploy script, which strips them itself, runs with the deploy and
   for (const [name, command] of scripts) {
     const run = command.split(' -- ')[1];
     if (run.startsWith('node scripts/deploy.mjs ')) continue;
+    // Reading the Worker's logs needs the Cloudflare token and nothing else.
+    if (name.startsWith('logs:')) {
+      assert.ok(run.startsWith(`env ${SECRETS.filter((secret) => !secret.startsWith('CLOUDFLARE_')).map((secret) => `-u ${secret}`).join(' ')} sh -c 'pnpm exec wrangler tail "$WORKER_NAME" `), name);
+      continue;
+    }
     assert.ok(run.startsWith(`env ${SECRETS.map((secret) => `-u ${secret}`).join(' ')} `), name);
   }
 });

@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version-file: .node-version
 
       - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
@@ -53,4 +53,4 @@ jobs:
       - name: Copy new and changed photo files and remove those deleted 30 days ago
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u EXPO_PUBLIC_SUPABASE_KEY -u EXPO_PUBLIC_CONTACT_EMAIL -u EXPO_PUBLIC_TURNSTILE_SITE_KEY -u EXPO_PUBLIC_ROOT_DOMAIN -u EXPO_PUBLIC_GEOCODER_URL -u GEOAPIFY_KEY node scripts/backup-photos.mjs
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u EXPO_PUBLIC_SUPABASE_KEY -u EXPO_PUBLIC_CONTACT_EMAIL -u EXPO_PUBLIC_TURNSTILE_SITE_KEY -u EXPO_PUBLIC_ROOT_DOMAIN -u EXPO_PUBLIC_GEOCODER_URL -u GEOAPIFY_KEY -u WORKER_NAME node scripts/backup-photos.mjs

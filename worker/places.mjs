@@ -59,7 +59,8 @@ export async function places(request, env, site, build) {
   if (!env.GEOAPIFY_KEY || !env.PLACES_LIMIT) return refuse('Place search is not set up here.', 503);
   const url = build(new URL(request.url).searchParams);
   if (!url) return refuse('Not a place search the app makes', 400);
-  const { success } = await env.PLACES_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+  // DEV and PROD share one config, so one counter: the site in the key keeps their counts apart.
+  const { success } = await env.PLACES_LIMIT.limit({ key: `${site} ${request.headers.get('CF-Connecting-IP') ?? 'unknown'}` });
   if (!success) return refuse('Too many searches. Try again in a minute.', 429, { 'Retry-After': '60' });
   url.searchParams.set('apiKey', env.GEOAPIFY_KEY);
   try {

@@ -17,13 +17,19 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Repo and pipeline
 
-- [ ] Bring the pipeline in line with the one-file standard in `~/repos/CLAUDE.md`. Checked
-  2026-12-24: `ci.yml:6,8` has `paths-ignore` on both triggers; `branch-flow.yml` is its own
-  file; the job is `check` (`ci.yml:14`), not `test`, and there is no `gate` job; Node 26 is
-  written in `ci.yml:44,117` with no `.node-version` file; `wrangler.jsonc:15` has an `env` block
-  and `scripts/deploy.mjs:27` deploys with `--env dev` instead of `WORKER_NAME`.
-- [ ] `pnpm exec prettier --check package.json` fails: "Cannot find package
-  '@nice-move/prettier-plugin-package-json'". Add the plugin or drop it from the Prettier config.
+- [ ] Format on commit is the one part of the standard's git hooks this repo lacks: it has no
+  formatter of its own. `pnpm exec prettier --check package.json` fails with "Cannot find package
+  '@nice-move/prettier-plugin-package-json'", because Prettier comes in only as another package's
+  dependency and reads `~/.prettierrc.yml`, which names a plugin this repo does not have. Needs the
+  owner's pick: add Prettier with the repo's own config and reformat every file once (a very large
+  diff: the code is written with long lines), or leave formatting out. Checked 2026-12-28.
+- [ ] Script names not yet the standard's: `test:app`, `test:node` and `test:db` have no `test`
+  that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
+  not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
+  pattern". Checked 2026-12-28.
+- [ ] GitHub has no `develop` branch yet (`git ls-remote --heads origin` lists only `main`). At the
+  first ship: push `develop` from `main`, open this branch's pull request into it, and after the
+  `gate` check has passed once, add the ruleset that requires it. Needs the owner's "ship".
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
@@ -51,10 +57,10 @@ both before starting: they change. Each item below was checked against the files
   website; they must also run the phone builds.
 - [ ] `eas-cli` runs as `pnpm dlx eas-cli@latest` (`scripts/eas-env.mjs:21`, README, AGENTS.md),
   unpinned. Make it a pinned dev dependency, run only through the deploy scripts.
-- [ ] Nothing for the phone apps runs in `ci.yml`. Add the builds to the `deploy` job: `develop`
-  builds dev, `main` builds prod and submits it to TestFlight and the Play internal track.
-  `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only; the standard
-  keeps one `ci.yml`.
+- [ ] Nothing for the phone apps runs in the pipeline. Add the builds to the `deploy` job in
+  `deploy.yml`: `develop` builds dev, `main` builds prod and submits it to TestFlight and the Play
+  internal track. `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only;
+  the standard keeps the deploy in `deploy.yml`.
 - [ ] `EXPO_TOKEN` is planned in a vault named `McCarthy Labs Stores`
   (`docs/mobile-release.md:183,226`), which this repo's CI token cannot read. The standard puts
   `EXPO_TOKEN` in `Lit and Found Prod` and `Lit and Found Dev`, and the raw Apple and Google keys
@@ -249,10 +255,10 @@ both before starting: they change. Each item below was checked against the files
 
 - Cover OpenAI in the privacy policy: `/about` already says listings, photos and comments are
   checked by the OpenAI moderation service.
-- Let `rollback.yml` redeploy a commit from before the env files were folded into `app.*.env`
-  (`e3f073f`; those commits kept the deploy token in `deploy.env`, `README.md:666`): the owner
-  ruled that rollback follows the standard deploy pattern and reads only `app.<target>.env`, so
-  no exception is added.
+- Let a redeploy of an earlier commit (`deploy.yml`, "Run workflow" with a commit) reach commits
+  from before the env files were folded into `app.*.env` (`e3f073f`; those commits kept the deploy
+  token in `deploy.env`): the owner ruled that a redeploy follows the standard deploy pattern and
+  reads only `app.<target>.env`, so no exception is added.
 - "This Mac has no Xcode": Xcode 27.3 is installed (the iPhone run itself is under `## Later`).
 - Check the cron jobs exist (and turn on `pg_cron` by hand if a migration could not): all seven
   are scheduled on DEV and PROD.

@@ -68,14 +68,14 @@ test('a search adds the key, counts the visitor and hands back what Geoapify sai
   assert.deepEqual(calls[0].url.searchParams.getAll('apiKey'), ['k1']);
   assert.equal(calls[0].url.pathname, '/v1/geocode/autocomplete');
   assert.ok(calls[0].init.signal instanceof AbortSignal);
-  assert.deepEqual(e.PLACES_LIMIT.keys, [{ key: '203.0.113.9' }]);
+  assert.deepEqual(e.PLACES_LIMIT.keys, [{ key: 'https://lights.example 203.0.113.9' }]);
 });
 
 test('a visitor with no address shares one count', async () => {
   geoapify();
   const e = env();
   await search('/api/places/search?text=edina', e);
-  assert.deepEqual(e.PLACES_LIMIT.keys, [{ key: 'unknown' }]);
+  assert.deepEqual(e.PLACES_LIMIT.keys, [{ key: 'https://lights.example unknown' }]);
 });
 
 test('a visitor over the limit is told to wait, and Geoapify is not asked', async () => {

@@ -16,6 +16,7 @@ function workerVars(target, env) {
   const vars = { SUPABASE_URL: env.EXPO_PUBLIC_SUPABASE_URL, SUPABASE_KEY: env.EXPO_PUBLIC_SUPABASE_KEY, ROOT_DOMAIN: env.EXPO_PUBLIC_ROOT_DOMAIN };
   const missing = Object.entries(vars).filter(([, value]) => !value).map(([key]) => key);
   if (missing.length) throw new Error(`deploy needs EXPO_PUBLIC_${missing.join(' and EXPO_PUBLIC_')}`);
+  if (!env.WORKER_NAME) throw new Error('deploy needs WORKER_NAME');
   const { ROOT_DOMAIN: root, ...db } = vars;
   // DEV also answers the app run on this Mac, which has no Worker of its own.
   const local = target === 'dev' ? ['--var', `DEV_ORIGIN:${LOCAL_APP}`] : [];
@@ -34,7 +35,7 @@ export function deploySteps(target, env = process.env, secretsFile = SECRETS_FIL
     ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
     ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['pnpm', ['exec', 'wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : []), ...workerVars(target, env), '--secrets-file', secretsFile]],
+    ['pnpm', ['exec', 'wrangler', 'deploy', '--name', env.WORKER_NAME, ...workerVars(target, env), '--secrets-file', secretsFile]],
   ];
 }
 
