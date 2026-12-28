@@ -148,13 +148,17 @@ both before starting: they change. Each item below was checked against the files
 
 ### Accounts and paid services (before inviting the public)
 
-- [ ] Place search runs on Geoapify's free plan (3,000 requests a day, `src/lib/geocoder.ts`). Two
-  things are left, both the owner's. In Geoapify's dashboard, restrict the key to
-  `lit-and-found.mccorlabs.com` and `dev.lit-and-found.mccorlabs.com`: it ships in the site's code,
-  so anyone can copy it. And email info@geoapify.com to confirm this site may use the Free plan in
-  production: the pricing page says yes, the terms page says "with some limitations". Checked
-  2026-12-28: both pages. The phone apps send no web address, so a restriction by address would
-  block them; ask Geoapify how to restrict a key used by an app before the store release.
+- [ ] Place search runs on Geoapify's free plan (3,000 requests a day, `src/lib/geocoder.ts`). The
+  keys are not fully locked down. Each key has an origin filter (prod: the prod site; dev: the dev
+  site and `http://localhost:8081`), which refuses other websites, but a request that sends no
+  origin still gets through, so a key copied from the site's code works from a script. Checked
+  2026-12-28 with `curl`: another site's origin got 401, no origin got 200, on both keys. Find a
+  better way to close this, such as sending searches through the Worker so the key never reaches
+  the browser, and make sure the phone apps still work with it: they send no origin, so today
+  they depend on that gap, and place search in the apps has not been tried with these keys.
+- [ ] Email info@geoapify.com to confirm this site may use the Free plan in production: the
+  pricing page says yes, the terms page says "with some limitations". Checked 2026-12-28: both
+  pages.
 - [ ] Routes: the public OSRM server is for "reasonable, non-commercial use", at most 1 request a
   second (OSRM wiki, Demo server). Run OSRM on Minnesota data or use a paid router, and set
   `EXPO_PUBLIC_ROUTER_URL`; a foot profile there can replace the straight-line walk estimate.
