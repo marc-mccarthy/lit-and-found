@@ -10,6 +10,11 @@ was checked. Delete an item in the same commit that finishes it.
 
 ## Later
 
+- [ ] Review and ship `ci/develop-flow`: 20 commits ahead of `origin/main` and never pushed
+  (`git rev-list --count origin/main..ci/develop-flow`), with no code review; one was started on
+  2026-12-24 and never reported. The remote has no `develop` branch (`git branch -r`), so a merge
+  goes to `main` and deploys PROD. Owner's OK first on creating `develop` or merging to `main`.
+
 ### Repo and pipeline
 
 - [ ] Bring the pipeline in line with the one-file standard in `~/repos/CLAUDE.md`. Checked
