@@ -156,9 +156,6 @@ both before starting: they change. Each item below was checked against the files
   better way to close this, such as sending searches through the Worker so the key never reaches
   the browser, and make sure the phone apps still work with it: they send no origin, so today
   they depend on that gap, and place search in the apps has not been tried with these keys.
-- [ ] Email info@geoapify.com to confirm this site may use the Free plan in production: the
-  pricing page says yes, the terms page says "with some limitations". Checked 2026-12-28: both
-  pages.
 - [ ] Routes: the public OSRM server is for "reasonable, non-commercial use", at most 1 request a
   second (OSRM wiki, Demo server). Run OSRM on Minnesota data or use a paid router, and set
   `EXPO_PUBLIC_ROUTER_URL`; a foot profile there can replace the straight-line walk estimate.
