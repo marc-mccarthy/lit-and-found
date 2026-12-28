@@ -150,12 +150,12 @@ both before starting: they change. Each item below was checked against the files
 
 - [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
   allows each visitor address 30 requests a minute. Two things are left:
-  - After the first DEV deploy of this, add a Cloudflare Access bypass for
-    `dev.lit-and-found.mccorlabs.com/api/places/*`. DEV sits behind Access, so until then the app
-    run on this Mac (`pnpm deploy:local`) and a DEV phone app get no place results. Then check the
-    search from `http://localhost:8081` and from a phone app. Owner's OK first: it opens that one
-    path on DEV to the public. Checked 2026-12-28: `scripts/deploy.mjs` sets `DEV_ORIGIN`, and no
-    bypass exists yet.
+  - After the first DEV deploy of this, check the search from the app run on this Mac
+    (`pnpm deploy:local`, `http://localhost:8081`) and from a phone app. The path is already open:
+    the Access application `Lit & Found Dev place search` lets anyone reach
+    `dev.lit-and-found.mccorlabs.com/api/places/*`, and the rest of DEV still asks for sign-in.
+    Checked 2026-12-28 with `curl`: that path answers 404 from the Worker now deployed there, which
+    has no such route yet, and `/` and `/api/other` redirect to the sign-in page.
   - Once the Apple and Google developer accounts exist, make the two routes accept only the real
     apps: `@expo/app-integrity` (Apple App Attest and Google Play Integrity), checked in the
     Worker. Not before: it needs both accounts, does not run on a simulator or emulator, and is
