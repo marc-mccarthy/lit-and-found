@@ -246,3 +246,11 @@ test('the backup workflow stores the dump through this script and never as a wor
   assert.doesNotMatch(workflow, /upload-artifact/);
   assert.match(workflow, /-u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts\/backup\.mjs backup\.tar\.gz$/m);
 });
+
+test('the backup workflow saves the scheduled jobs, which the dump leaves out, and refuses an empty file', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/backup.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /psql "\$SUPABASE_DB_URL" [^\n]*--file scripts\/backup-jobs\.sql --output backup\/jobs\.sql'$/m);
+  assert.match(workflow, /^ +test -s backup\/schema\.sql && test -s backup\/data\.sql && test -s backup\/jobs\.sql$/m);
+  assert.match(workflow, /^ +tar -czf backup\.tar\.gz -C backup schema\.sql data\.sql jobs\.sql$/m);
+  assert.match(readFileSync(new URL('./backup-jobs.sql', import.meta.url), 'utf8'), /select cron\.schedule\(%L, %L, %L\);', jobname, schedule, command\) from cron\.job order by jobid;/);
+});

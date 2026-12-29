@@ -1,7 +1,8 @@
 name: Backup
 
 # Supabase's free plan keeps no backups, so PROD's database is dumped every night into a private R2
-# bucket, which keeps the newest three and one from Sunday. Sign-in sessions and tokens are left
+# bucket, which keeps the newest three and one from Sunday, with the scheduled jobs beside it, since
+# Supabase's dump leaves them out. Sign-in sessions and tokens are left
 # out. The files in the photos and claims storage buckets are copied to the same bucket; a file
 # deleted from storage leaves the copy 30 days later. Never a workflow artifact: this repo is public.
 on:
@@ -33,7 +34,7 @@ jobs:
         with:
           version: 3.5.0
 
-      - name: Dump the PROD schema and data
+      - name: Dump the PROD schema, data and scheduled jobs
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: |
@@ -41,9 +42,10 @@ jobs:
           op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u GEOAPIFY_KEY sh -c '
             supabase db dump --remote="$SUPABASE_PROJECT_REF" -f backup/schema.sql &&
             supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -f backup/data.sql \
-              -x auth.sessions,auth.refresh_tokens,auth.one_time_tokens,auth.flow_state,auth.mfa_challenges,cron.job_run_details'
-          test -s backup/schema.sql && test -s backup/data.sql
-          tar -czf backup.tar.gz -C backup schema.sql data.sql
+              -x auth.sessions,auth.refresh_tokens,auth.one_time_tokens,auth.flow_state,auth.mfa_challenges,cron.job_run_details &&
+            psql "$SUPABASE_DB_URL" --no-psqlrc --tuples-only --no-align --variable ON_ERROR_STOP=1 --file scripts/backup-jobs.sql --output backup/jobs.sql'
+          test -s backup/schema.sql && test -s backup/data.sql && test -s backup/jobs.sql
+          tar -czf backup.tar.gz -C backup schema.sql data.sql jobs.sql
 
       - name: Store it and delete all but the newest three and the weekly copy
         env:

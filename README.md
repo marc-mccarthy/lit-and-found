@@ -688,18 +688,25 @@ Sign-in sessions and tokens are left out. The same run then copies PROD's photo 
 
 ## Restore a backup
 
-Each backup is one file, `nightly-…` or `weekly-…`, holding `schema.sql` and `data.sql`. The
-Backup run's log names the files it stored; the bucket's page in the Cloudflare dashboard lists
-all of them. This restore has not been tried yet. Restore into a new, empty Supabase project, never over a live one:
+Each backup is one file, `nightly-…` or `weekly-…`, holding `schema.sql`, `data.sql` and `jobs.sql`
+(the scheduled jobs, which Supabase's dump leaves out). The Backup run's log names the files it
+stored; the bucket's page in the Cloudflare dashboard lists all of them. Restore into a new, empty
+Supabase project, never over a live one:
 
 ```bash
 op run --env-file=app.prod.env -- pnpm exec wrangler r2 object get lit-and-found-backups/<file> --remote --file backup.tar.gz
 tar -xzf backup.tar.gz
-psql --single-transaction --variable ON_ERROR_STOP=1 --file schema.sql --command 'SET session_replication_role = replica' --file data.sql --dbname '<database URL of the new project>'
+psql --single-transaction --variable ON_ERROR_STOP=1 --file schema.sql --command 'SET session_replication_role = replica' --file data.sql --command 'SET session_replication_role = origin' --file jobs.sql --dbname '<database URL of the new project>'
 ```
 
-Then point the 1Password item at the new project and deploy. Delete `backup.tar.gz`, `schema.sql`
-and `data.sql` afterwards: they hold users' email addresses.
+This was tried on 2026-12-29 with a backup stored in the bucket, into an empty local Supabase
+on the same PostgreSQL 17.12 as PROD: the copy had PROD's 29 tables, 122 functions, 28 policies, its
+one account, all 275 rows and all 7 scheduled jobs. Vault secrets are in no backup, so store them
+again in the new project (step 7 of "Set up"): the project URL, the secret API key and the
+moderation key. Until they exist the map files, the alerts and the screening of posts stay off.
+
+Then point the 1Password item at the new project and deploy. Delete `backup.tar.gz`, `schema.sql`,
+`data.sql` and `jobs.sql` afterwards: they hold users' email addresses.
 
 The photo files are in the same bucket under `photos/` and `claims/`, each at the path it has in
 storage (the `path_full` and `path_thumb` columns of the `photos` table, and `photo_path` of

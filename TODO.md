@@ -119,17 +119,15 @@ both before starting: they change. Each item below was checked against the files
 
 ### Database and data
 
-- [ ] Backups are built but have never run, and `backup.yml` is switched off: the store is not
-  chosen. `scripts/backup.mjs:3` writes to an R2 bucket that does not exist (R2 is off on the
-  account). Needs the owner's pick: R2, or encrypted copies on GitHub.
+- [ ] Switch the Backup workflow back on once this branch is on `main`. It is `disabled_manually`
+  on GitHub, and the copy on `main` today still uploads the dump as a workflow artifact in a public
+  repo, so it must not run before then. The new one is proven from this Mac: two real backups are
+  in the R2 bucket `lit-and-found-backups`, and one was restored into an empty local Supabase and
+  matched PROD (README "Restore a backup"). Checked 2026-12-29: `gh workflow list --all`.
 - [ ] The copy of the `claims` bucket is never cleaned up: an empty source listing deletes nothing
   (`scripts/backup-photos.mjs:31`), and `claims` is normally empty because a claim photo is deleted
   after review (`src/app/admin.tsx:108`). Proposed: a failed listing deletes nothing, an empty
   successful one runs the 30-day clocks. Needs the owner's OK: it changes a rule he approved.
-- [ ] Before the first backup run, check PROD has a Supabase secret key named `default` and that
-  `SUPABASE_ACCESS_TOKEN` may read it; the photo copy fetches it at run time. Not checked.
-- [ ] Backup follow-ups: the one-photo restore command saves as `photo.jpg` instead of the real
-  name (`README.md:693`); no test where the new dump is on page 2 of the listing in `storeBackup`.
 - [ ] Drop the old no-argument `delete_my_account()` in a new migration (the apps have never
   shipped, and the web release before `0033` is long gone). Checked: it still exists on DEV and
   PROD.
