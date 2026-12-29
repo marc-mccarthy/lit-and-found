@@ -1,6 +1,6 @@
 # Lit & Found
 
-Created: 2026-12-09 · Last updated: 2026-12-24
+Created: 2026-12-09 · Last updated: 2026-12-29
 
 ## Commands
 
@@ -48,6 +48,9 @@ pnpx eas-cli@latest <command>          # EAS; there is no global eas
 - Platforms: web first; iPhone and Android store apps in about two weeks. Build every feature for
   all three.
 - DEV and PROD pipelines stay professional and as simple as possible while robust.
+- Not wanted: alerts on a display's scheduled hours, signing out of one device only, clearing idle
+  anonymous accounts, "Photo spot" tags on imported places, a Jest coverage floor, and a formatter
+  with format on commit.
 
 ## Gotchas
 

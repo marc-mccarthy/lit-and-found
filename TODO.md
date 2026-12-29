@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-28
+Created: 2026-12-18 · Last updated: 2026-12-29
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -219,29 +219,3 @@ both before starting: they change. Each item below was checked against the files
   `sprites/ofm_f384`, which may be retired.
 - [ ] If a season nears 20,000 displays in one project, lower the map files' cap or split them by
   region.
-
-## Checked and dropped
-
-- Not needed, so not open (owner, 2026-12-29): alerts on a display's scheduled hours, signing out
-  of one device only, clearing idle anonymous accounts, "Photo spot" tags on imported places, a
-  Jest coverage floor, and a formatter with format on commit. Do not raise them again.
-- Cover OpenAI in the privacy policy: `/about` already says listings, photos and comments are
-  checked by the OpenAI moderation service.
-- Let a redeploy of an earlier commit (`deploy.yml`, "Run workflow" with a commit) reach commits
-  from before the env files were folded into `app.*.env` (`e3f073f`; those commits kept the deploy
-  token in `deploy.env`): the owner ruled that a redeploy follows the standard deploy pattern and
-  reads only `app.<target>.env`, so no exception is added.
-- "This Mac has no Xcode": Xcode 27.3 is installed (the iPhone run itself is under `## Later`).
-- Check the cron jobs exist (and turn on `pg_cron` by hand if a migration could not): all seven
-  are scheduled on DEV and PROD.
-- Restart the build loop: the loop finished (`ALL PARTS COMPLETE`) and is removed; its log,
-  `docs/plans/app-build.md`, is in git history.
-- Delete a test account on DEV once: done in QA sweep slice 6.
-- `https://lit-and-found.undefined` share links (`src/lib/outside.ts`): no reachable case. Web
-  shares use the page's own origin (`src/lib/display.ts:53`) and never send `APP_AGENT`; app builds
-  refuse to build without `EXPO_PUBLIC_ROOT_DOMAIN` (`app.config.ts:32`); only a bare `expo start` with
-  no env file hits it, and that run has no Supabase either.
-- Tests for `scripts/build-map-style.mjs`, `scripts/copy-map-worker.js` and the rest of `deploy.mjs`
-  (72%) and `eas-env.mjs` (75%): the untested lines only run real commands (`git archive`, `op`,
-  `eas`, `wrangler`, a file copy). Their logic is tested (`nightStyle.test.ts`, `deploySteps`,
-  `stepEnv`, `plan`, `setArgs`), and the worker copy runs before every web build and e2e run.
