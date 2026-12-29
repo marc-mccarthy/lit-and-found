@@ -1,0 +1,118 @@
+name: Deploy
+
+# A push to develop migrates and deploys DEV, and a push to main does the same for PROD. The checks ran on the pull
+# request. "Run workflow" on either branch deploys that branch's copy again; with a commit named, it deploys the
+# site from that earlier commit and leaves the database alone, since migrations never roll back: they fix forward.
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Earlier commit or tag of this branch to deploy the site from (empty for the newest)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # GitHub enforces no branch rules on a private repo, so the deploy refuses a commit that skipped the pull request.
+  guard:
+    name: Came through a passed pull request
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/deploy-guard.mjs
+
+  deploy:
+    name: Deploy
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # A deploy must never stop halfway through a migration, and two deploys of one copy never overlap.
+    concurrency:
+      group: deploy-${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Only a commit of this branch is deployed
+        if: inputs.ref != ''
+        env:
+          REF: ${{ inputs.ref }}
+          BRANCH: ${{ github.ref_name }}
+        run: git merge-base --is-ancestor HEAD "origin/$BRANCH" || { echo "::error::$REF is not on $BRANCH" >&2; exit 1; }
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Migrate the database first
+        if: inputs.ref == ''
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u SUPABASE_DB_URL -u GEOAPIFY_KEY sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
+
+      # Not `pnpm run`: it would install every package here with the token set. deploy.mjs installs
+      # in a clean copy and keeps secrets from everything but wrangler.
+      - name: Build, check and deploy the site
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN node scripts/deploy.mjs $TARGET
+
+      - name: Check the live site
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = prod ]; then site=https://lit-and-found.mccorlabs.com; else site=https://dev.lit-and-found.mccorlabs.com; fi
+          code=000
+          for i in $(seq 1 30); do
+            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/" || echo 000)
+            if [ "$TARGET" = prod ] && [ "$code" = 200 ]; then break; fi
+            if [ "$TARGET" = dev ] && [ "$code" = 302 ]; then break; fi
+            sleep 10
+          done
+          if [ "$TARGET" = prod ]; then
+            test "$code" = 200 || { echo "::error::$site/ returned $code" >&2; exit 1; }
+            curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
+          else
+            test "$code" = 302 || { echo "::error::DEV is not behind Cloudflare Access ($code)" >&2; exit 1; }
+            curl -sSI --max-time 20 "$site/" | grep -qi '^location: https://[a-z-]*\.cloudflareaccess\.com/'
+          fi
+          {
+            echo "### Deployed $TARGET"
+            echo "- Commit: \`$(git rev-parse --short HEAD)\`"
+            echo "- Site: $site"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # DEV's place search path is open through its own Access application; the rest of DEV asks for sign-in.
+      - name: Check the place search
+        if: inputs.ref == ''
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = prod ]; then site=https://lit-and-found.mccorlabs.com; else site=https://dev.lit-and-found.mccorlabs.com; fi
+          curl -fsS --max-time 20 "$site/api/places/search?text=Edina" | grep -q '"features"' || { echo "::error::$site/api/places/search did not answer with places" >&2; exit 1; }

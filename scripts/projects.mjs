@@ -22,6 +22,6 @@ export function targetOf(db) {
 /** The database URL from the command line or $SUPABASE_DB_URL (keeps the password out of the process list). */
 export function databaseUrl(arg) {
   const db = arg ?? process.env.SUPABASE_DB_URL;
-  if (!db) throw new Error('no database: pass a URL or set SUPABASE_DB_URL (op run --env-file=db.dev.env -- ...)');
+  if (!db) throw new Error('no database: pass a URL or set SUPABASE_DB_URL (op run --env-file=app.dev.env -- ...)');
   return db;
 }

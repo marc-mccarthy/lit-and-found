@@ -1,5 +1,6 @@
-import { ScrollView, Text } from 'react-native';
+import { Linking, Pressable, ScrollView, Text } from 'react-native';
 
+import { GEOAPIFY_SITE } from '@/lib/geocoder';
 import { s } from '@/lib/theme';
 import { useTabTitle } from '@/lib/tabTitle';
 
@@ -8,7 +9,7 @@ const CONTACT = process.env.EXPO_PUBLIC_CONTACT_EMAIL;
 export default function About() {
   useTabTitle('About and rules');
   return (
-    // The page has nothing focusable to scroll to, so on a short screen the scroll area itself takes Tab.
+    // The only link is at the very end, so on a short screen the scroll area itself takes Tab.
     <ScrollView role="region" aria-label="About and rules" tabIndex={0} keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={s.pad}>
       <Text style={s.h1}>Lit & Found beta</Text>
       <Text style={s.text}>A shared map of holiday lights: find displays near you, plan a lights route, add the displays you know, and tap Lit tonight when you pass one.</Text>
@@ -23,6 +24,9 @@ export default function About() {
       <Text style={s.h2}>Contact</Text>
       <Text style={s.text}>{CONTACT ? `${CONTACT}. ` : ''}Reports are reviewed within 24 hours. To delete your account and everything you posted, open your profile and choose Delete my account.</Text>
       <Text style={s.dim}>Map data from OpenStreetMap, tiles by OpenFreeMap.</Text>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(GEOAPIFY_SITE)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+        <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Place search powered by Geoapify</Text>
+      </Pressable>
     </ScrollView>
   );
 }

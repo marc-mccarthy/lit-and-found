@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Loads the guide's places (data/givemethemike-2026.json) as live displays:
-//   op run --env-file=db.<dev|prod>.env -- node scripts/load-places.mjs [<database URL>] [--file <json>]
+//   op run --env-file=app.<dev|prod>.env -- node scripts/load-places.mjs [<database URL>] [--file <json>]
 // PROD gets only public-facing places; DEV and local databases get every place. Safe to re-run:
 // rows are matched on (source, source_id), and a display a moderator removed stays removed.
 import { readFileSync } from 'node:fs';

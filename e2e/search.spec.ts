@@ -8,7 +8,7 @@ test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
 const at = (page: Page) => new URL(page.url()).searchParams.get('at');
 const box = (page: Page) => page.getByRole('combobox', { name: 'Search the map' });
 
-const EDINA = { geometry: { coordinates: [-93.35, 44.89] }, properties: { type: 'city', name: 'Edina', city: 'Edina', state: 'Minnesota', country: 'United States' } };
+const EDINA = { geometry: { coordinates: [-93.35, 44.89] }, properties: { result_type: 'city', name: 'Edina', city: 'Edina', state: 'Minnesota', country: 'United States' } };
 const SHOW = { slug: 'maple-street-lights', title: 'Maple Street Lights', city: 'Minneapolis', lng: -93.25, lat: 44.95 };
 
 async function ready(page: Page) {

@@ -1,7 +1,10 @@
 name: Backup
 
-# Supabase's free plan keeps no backups, so PROD's database is dumped every night and kept 30 days.
-# Sign-in sessions and tokens are left out; photo files are not included (only their rows).
+# Supabase's free plan keeps no backups, so PROD's database is dumped every night into a private R2
+# bucket, which keeps the newest three and one from Sunday, with the scheduled jobs beside it, since
+# Supabase's dump leaves them out. Sign-in sessions and tokens are left
+# out. The files in the photos and claims storage buckets are copied to the same bucket; a file
+# deleted from storage leaves the copy 30 days later. Never a workflow artifact: this repo is public.
 on:
   schedule:
     - cron: '17 9 * * *'
@@ -21,25 +24,40 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
       - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.5.0
 
-      - name: Dump the PROD schema and data
+      - name: Dump the PROD schema, data and scheduled jobs
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: |
           mkdir -p backup
-          op run --env-file=app.prod.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID sh -c '
+          op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u GEOAPIFY_KEY sh -c '
             supabase db dump --remote="$SUPABASE_PROJECT_REF" -f backup/schema.sql &&
             supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -f backup/data.sql \
-              -x auth.sessions,auth.refresh_tokens,auth.one_time_tokens,auth.flow_state,auth.mfa_challenges,cron.job_run_details'
-          test -s backup/schema.sql && test -s backup/data.sql
+              -x auth.sessions,auth.refresh_tokens,auth.one_time_tokens,auth.flow_state,auth.mfa_challenges,cron.job_run_details &&
+            psql "$SUPABASE_DB_URL" --no-psqlrc --tuples-only --no-align --variable ON_ERROR_STOP=1 --file scripts/backup-jobs.sql --output backup/jobs.sql'
+          test -s backup/schema.sql && test -s backup/data.sql && test -s backup/jobs.sql
+          tar -czf backup.tar.gz -C backup schema.sql data.sql jobs.sql
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: prod-backup-${{ github.run_id }}
-          path: backup/
-          retention-days: 30
+      - name: Stop before any upload when the bucket holds more than 8 GB
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts/backup-room.mjs
+
+      - name: Store it and delete all but the newest three and the weekly copy
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts/backup.mjs backup.tar.gz
+
+      - name: Copy new and changed photo files and remove those deleted 30 days ago
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u EXPO_PUBLIC_SUPABASE_KEY -u EXPO_PUBLIC_CONTACT_EMAIL -u EXPO_PUBLIC_TURNSTILE_SITE_KEY -u EXPO_PUBLIC_ROOT_DOMAIN -u EXPO_PUBLIC_GEOCODER_URL -u GEOAPIFY_KEY -u WORKER_NAME node scripts/backup-photos.mjs

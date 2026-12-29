@@ -69,7 +69,7 @@ describe('the About and rules page', () => {
       </>,
     );
     const [h1, h2, text, dim] = [...probe.container.children].map((el) => el.className);
-    const lines = [...container.firstElementChild!.firstElementChild!.children].map((el) => [el.className, el.textContent]);
+    const lines = [...container.firstElementChild!.firstElementChild!.children].slice(0, -1).map((el) => [el.className, el.textContent]);
     expect(lines).toEqual([
       [h1, 'Lit & Found beta'],
       [text, 'A shared map of holiday lights: find displays near you, plan a lights route, add the displays you know, and tap Lit tonight when you pass one.'],
@@ -85,7 +85,26 @@ describe('the About and rules page', () => {
       [text, 'Reports are reviewed within 24 hours. To delete your account and everything you posted, open your profile and choose Delete my account.'],
       [dim, 'Map data from OpenStreetMap, tiles by OpenFreeMap.'],
     ]);
+    expect(lines).toHaveLength(13);
     expect(new Set([h1, h2, text, dim]).size).toBe(4);
+  });
+
+  it('ends with a link to Geoapify, which the place search comes from', async () => {
+    const { About, Text, s } = load(undefined);
+    const Linking = jest.requireActual<{ default: typeof import('react-native').Linking }>('react-native-web/dist/exports/Linking').default;
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const { container } = await web.render(<About />);
+    const probe = await web.render(<Text style={[s.dim, { textDecorationLine: 'underline' }]}>x</Text>);
+    const link = container.firstElementChild!.firstElementChild!.lastElementChild!;
+    expect(link.getAttribute('role')).toBe('link');
+    expect(link.textContent).toBe('Place search powered by Geoapify');
+    expect(link.getAttribute('style')).toBe('min-height: 44px; justify-content: center; align-self: flex-start;');
+    expect(link.firstElementChild!.className).toBe(probe.container.firstElementChild!.className);
+    expect(link.firstElementChild!.getAttribute('style')).toBe(probe.container.firstElementChild!.getAttribute('style'));
+    expect(openURL).not.toHaveBeenCalled();
+    await web.press(link);
+    expect(openURL.mock.calls).toEqual([['https://www.geoapify.com/']]);
+    openURL.mockRestore();
   });
 
   it('leads the Contact section with the contact address when one is set', async () => {

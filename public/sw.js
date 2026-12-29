@@ -15,7 +15,8 @@ function routeFor(request, scopeOrigin, tileOrigin) {
   const url = new URL(request.url);
   if (request.mode === 'navigate' && url.origin === scopeOrigin) return 'page';
   if (url.origin === scopeOrigin) {
-    if (url.pathname === '/sw.js') return null;
+    // The place search is data, like the database calls: never kept.
+    if (url.pathname === '/sw.js' || url.pathname.startsWith('/api/')) return null;
     return url.pathname.startsWith('/_expo/static/') ? 'static' : 'same-origin';
   }
   if (tileOrigin && url.origin === tileOrigin) return 'tiles';

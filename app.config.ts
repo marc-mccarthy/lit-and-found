@@ -4,9 +4,9 @@ import { PROD_REF } from './scripts/projects.mjs';
 export type Variant = 'development' | 'preview' | 'production';
 
 const VARIANTS = {
-  development: { name: 'Lit & Found Dev', id: 'com.litandfound.app.dev', scheme: 'litandfound-dev' },
-  preview: { name: 'Lit & Found Test', id: 'com.litandfound.app.preview', scheme: 'litandfound-preview' },
-  production: { name: 'Lit & Found', id: 'com.litandfound.app', scheme: 'litandfound' },
+  development: { name: 'Lit & Found Dev', id: 'com.mccorlabs.litandfound.dev', scheme: 'litandfound-dev' },
+  preview: { name: 'Lit & Found Test', id: 'com.mccorlabs.litandfound.preview', scheme: 'litandfound-preview' },
+  production: { name: 'Lit & Found', id: 'com.mccorlabs.litandfound', scheme: 'litandfound' },
 };
 
 export function variantOf(value: string | undefined): Variant {

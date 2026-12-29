@@ -4,7 +4,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, Vi
 
 import { Icon } from './Icon';
 import type { Season } from '@/lib/filters';
-import type { LngLat } from '@/lib/geocoder';
+import { GEOAPIFY_CREDIT, type LngLat } from '@/lib/geocoder';
 import { MIN_QUERY, searchAll, type Suggestion } from '@/lib/search';
 import { configured } from '@/lib/supabase';
 import { c, s, screenReaderOnly, shadow } from '@/lib/theme';
@@ -197,6 +197,9 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating, label
             </Pressable>
           ))}
         </ScrollView>
+      ) : null}
+      {showList && rows.some((row) => row.kind !== 'display') ? (
+        <Text style={[s.dim, { paddingHorizontal: 14, paddingVertical: 6, borderTopWidth: 1, borderColor: c.line }]}>{GEOAPIFY_CREDIT}</Text>
       ) : null}
       {/* Always in the page, so screen readers announce each change in it. */}
       <Text

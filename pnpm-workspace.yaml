@@ -1,6 +1,7 @@
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true
+  lefthook: false
   workerd: true
 # Expo SDK 58.1.2 and its packages, already in use, published less than the one-day minimum before the switch to pnpm.
 minimumReleaseAgeExclude:

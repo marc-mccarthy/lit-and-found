@@ -1,22 +1,37 @@
 name: CI
 
+# Every pull request is checked here. Deploys are in deploy.yml.
 on:
-  push:
-    branches: ['**']
-    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md']
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  branch-flow:
+    name: Only develop merges into main
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != develop ]; then
+            echo "::error::$HEAD_REF targets main; open the PR against develop instead" >&2
+            exit 1
+          fi
+
+  test:
+    name: Lint, types, tests
+    if: github.base_ref == 'develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    concurrency:
-      group: check-${{ github.ref }}
-      cancel-in-progress: true
     services:
       postgres:
         image: postgis/postgis:16-3.5
@@ -41,7 +56,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: pnpm
 
       - name: Install
@@ -96,65 +111,18 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  deploy:
-    needs: check
-    if: github.event_name == 'push' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    # A deploy must never stop halfway through a migration.
-    concurrency:
-      group: deploy-${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
-      cancel-in-progress: false
-    env:
-      TARGET: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+  # The one required check on develop: it reports on every pull request, whatever the jobs before it did.
+  gate:
+    needs: [test]
+    if: always()
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 2
+    permissions: {}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: pnpm
-
-      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
-
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with:
-          version: 3.5.0
-
-      - name: Migrate the database first
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
-
-      # Not `pnpm run`: it would install every package here with the token set. deploy.mjs installs
-      # in a clean copy and keeps secrets from everything but wrangler.
-      - name: Build, check and deploy the site
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- node scripts/deploy.mjs $TARGET
-
-      - name: Check the live site
+      - env:
+          TEST: ${{ needs.test.result }}
         run: |
-          set -euo pipefail
-          if [ "$TARGET" = prod ]; then site=https://lit-and-found.mccorlabs.com; else site=https://dev.lit-and-found.mccorlabs.com; fi
-          code=000
-          for i in $(seq 1 30); do
-            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/" || echo 000)
-            if [ "$TARGET" = prod ] && [ "$code" = 200 ]; then break; fi
-            if [ "$TARGET" = dev ] && [ "$code" = 302 ]; then break; fi
-            sleep 10
-          done
-          if [ "$TARGET" = prod ]; then
-            test "$code" = 200 || { echo "::error::$site/ returned $code" >&2; exit 1; }
-            curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
-          else
-            test "$code" = 302 || { echo "::error::DEV is not behind Cloudflare Access ($code)" >&2; exit 1; }
-            curl -sSI --max-time 20 "$site/" | grep -qi '^location: https://[a-z-]*\.cloudflareaccess\.com/'
+          if [ "$TEST" != success ] && [ "$TEST" != skipped ]; then
+            echo "::error::test ended as $TEST" >&2
+            exit 1
           fi
-          {
-            echo "### Deployed $TARGET"
-            echo "- Commit: \`${GITHUB_SHA::7}\`"
-            echo "- Site: $site"
-          } >> "$GITHUB_STEP_SUMMARY"

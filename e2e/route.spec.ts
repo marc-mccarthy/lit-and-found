@@ -14,8 +14,8 @@ const STOPS = [
   { kind: 'display', id: 'd3', slug: 'oak-avenue-glow', title: 'Oak Avenue Glow', city: 'Minneapolis', lng: CENTER.lng - 0.006, lat: CENTER.lat - 0.002, displays: 1, lit: 0, popular: 4, lights: 1 },
 ];
 
-const EDINA = { geometry: { coordinates: [-93.35, 44.89] }, properties: { type: 'city', name: 'Edina', state: 'Minnesota', country: 'United States' } };
-const MALL = { geometry: { coordinates: [-93.24, 44.85] }, properties: { type: 'other', name: 'Mall of America', city: 'Bloomington', state: 'Minnesota', country: 'United States' } };
+const EDINA = { geometry: { coordinates: [-93.35, 44.89] }, properties: { result_type: 'city', name: 'Edina', state: 'Minnesota', country: 'United States' } };
+const MALL = { geometry: { coordinates: [-93.24, 44.85] }, properties: { result_type: 'amenity', name: 'Mall of America', city: 'Bloomington', state: 'Minnesota', country: 'United States' } };
 const geocode: Geocode = (q) => (q.toLowerCase().startsWith('edi') ? [EDINA] : q.toLowerCase().startsWith('mall') ? [MALL] : []);
 
 type Asked = Record<string, unknown>[];

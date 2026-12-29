@@ -177,7 +177,7 @@ test.describe('add a display', () => {
     await signIn(page);
     const metro: Record<string, unknown>[] = [];
     let lookups = 0;
-    const street = { geometry: { coordinates: [-93.27, 44.98] }, properties: { type: 'street', name: 'Maple Street', city: 'Minneapolis', state: 'Minnesota', country: 'United States' } };
+    const street = { geometry: { coordinates: [-93.27, 44.98] }, properties: { result_type: 'street', name: 'Maple Street', city: 'Minneapolis', state: 'Minnesota', country: 'United States' } };
     unmocked = await mockBackend(page, {
       search_displays: [],
       search_addresses: (args) => {

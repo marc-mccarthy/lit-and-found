@@ -3,6 +3,16 @@ set search_path = public, extensions;
 
 -- Push notifications (0058): off until a phone switches them on; one alert a night for a followed display or a saved
 -- or starred tour that lights up; tokens never reach the API.
+-- Quiet hours (0071) are judged here by the clock, then switched off so the tests after this run the same at any hour;
+-- test61 covers what the quiet hours do.
+select t('alerts are quiet from 10 pm to 7 am Central time, winter and summer',
+  alerts_quiet_at('2026-12-29 06:59:59-06') and not alerts_quiet_at('2026-12-29 07:00:00-06')
+  and not alerts_quiet_at('2026-12-29 21:59:59-06') and alerts_quiet_at('2026-12-29 22:00:00-06')
+  and alerts_quiet_at('2026-07-04 06:59:59-05') and not alerts_quiet_at('2026-07-04 07:00:00-05')
+  and alerts_quiet_at('2026-12-29 12:59:59+00') and not alerts_quiet_at('2026-12-29 13:00:00+00'));
+select t('the quiet hours are judged by the present time', alerts_quiet() = alerts_quiet_at(now()));
+create or replace function alerts_quiet() returns boolean language sql stable as 'select false';
+
 -- pg_net and Vault exist only on Supabase; these stand-ins record what would be sent.
 create schema net;
 create table net.sent (id bigint generated always as identity, url text, body jsonb, headers jsonb);

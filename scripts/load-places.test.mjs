@@ -151,7 +151,7 @@ test('database URLs map to the right project, and unknown Supabase projects are 
     assert.equal(databaseUrl(undefined), 'from_env');
     assert.equal(databaseUrl('given'), 'given');
     delete process.env.SUPABASE_DB_URL;
-    assert.throws(() => databaseUrl(undefined), /no database/);
+    assert.throws(() => databaseUrl(undefined), /no database.*--env-file=app\.dev\.env /);
   } finally {
     if (saved === undefined) delete process.env.SUPABASE_DB_URL;
     else process.env.SUPABASE_DB_URL = saved;
