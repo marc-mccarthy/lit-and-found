@@ -17,8 +17,6 @@ was checked. Delete an item in the same commit that finishes it.
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
   pattern". Checked 2026-12-28.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
-- [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
-  `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
 
 ### Phone app pattern
 
@@ -131,12 +129,7 @@ both before starting: they change. Each item below was checked against the files
 
 - [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
   allows each visitor address 30 requests a minute. Two things are left:
-  - After the first DEV deploy of this, check the search from the app run on this Mac
-    (`pnpm deploy:local`, `http://localhost:8081`) and from a phone app. The path is already open:
-    the Access application `Lit & Found Dev place search` lets anyone reach
-    `dev.lit-and-found.mccorlabs.com/api/places/*`, and the rest of DEV still asks for sign-in.
-    Checked 2026-12-28 with `curl`: that path answers 404 from the Worker now deployed there, which
-    has no such route yet, and `/` and `/api/other` redirect to the sign-in page.
+  - Try place search in a phone app build; it has only been tried in a browser.
   - Once the Apple and Google developer accounts exist, make the two routes accept only the real
     apps: `@expo/app-integrity` (Apple App Attest and Google Play Integrity), checked in the
     Worker. Not before: it needs both accounts, does not run on a simulator or emulator, and is
