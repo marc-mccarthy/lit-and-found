@@ -28,14 +28,11 @@ export function keysToRemove(record, now) {
   return Object.keys(record).filter((key) => now - Date.parse(record[key]) >= KEEP_MISSING_DAYS * DAY);
 }
 
-// An empty answer from the source is not proof that every file was deleted, so that bucket's copy and record stay as they are.
+// A file gone from the source keeps its copy for 30 days, so a listing that wrongly comes back empty removes
+// nothing that night, and a claim photo deleted after review does leave the copy. A failed listing stops the run.
 export function planBucket(source, copy, record, now) {
-  if (!source.length && copy.length) {
-    const kept = copy.filter((object) => Object.hasOwn(record, object.key)).map((object) => [object.key, record[object.key]]);
-    return { upload: [], remove: [], record: Object.fromEntries(kept), skipped: true };
-  }
   const missing = missingSince(source, copy, record, now);
-  return { upload: keysToCopy(source, copy), remove: keysToRemove(missing, now), record: missing, skipped: false };
+  return { upload: keysToCopy(source, copy), remove: keysToRemove(missing, now), record: missing };
 }
 
 async function secretKey(fetch, env) {
@@ -84,11 +81,10 @@ export async function backupPhotos(env, now, fetch = globalThis.fetch) {
   }
   await send(fetch, 'PUT', `${objects}/${RECORD}`, auth, JSON.stringify(Object.assign({}, ...plans.map((plan) => plan.record))));
   for (const key of removed) await send(fetch, 'DELETE', `${objects}/${path(key)}`, auth, undefined, label(key));
-  return { copied, removed, skipped: plans.filter((plan) => plan.skipped).map((plan) => plan.bucket) };
+  return { copied, removed };
 }
 
 if (import.meta.main) {
   const done = await backupPhotos(process.env, new Date());
-  for (const bucket of done.skipped) console.warn(`backup-photos: ${bucket} listed no files while its copy holds some, so its copy was left as it is`);
   console.log(`backup-photos: copied ${done.copied.length} and removed ${done.removed.length} in ${BUCKET}`);
 }

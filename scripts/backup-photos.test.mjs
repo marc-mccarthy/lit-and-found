@@ -121,22 +121,23 @@ test('planBucket copies, records and removes in one answer', () => {
     upload: ['photos/new'],
     remove: ['photos/long-gone'],
     record: { 'photos/gone': NOW.toISOString(), 'photos/long-gone': ago(30 * DAY) },
-    skipped: false,
   });
 });
 
-test('planBucket removes and records nothing when the source lists no files while the copy holds some', () => {
+test('planBucket starts the 30 days for every copy when the source lists no files, and removes the ones whose days are up', () => {
   const record = { 'claims/a': ago(40 * DAY), 'photos/other': T1 };
-  assert.deepEqual(planBucket([], [copyOf('claims/a'), copyOf('claims/b')], record, NOW), { upload: [], remove: [], record: { 'claims/a': ago(40 * DAY) }, skipped: true });
+  assert.deepEqual(planBucket([], [copyOf('claims/a'), copyOf('claims/b')], record, NOW), {
+    upload: [], remove: ['claims/a'], record: { 'claims/a': ago(40 * DAY), 'claims/b': NOW.toISOString() },
+  });
 });
 
-test('planBucket has nothing to do, and skips nothing, when both the source and the copy are empty', () => {
-  assert.deepEqual(planBucket([], [], { 'photos/other': T1 }, NOW), { upload: [], remove: [], record: {}, skipped: false });
+test('planBucket has nothing to do when both the source and the copy are empty', () => {
+  assert.deepEqual(planBucket([], [], { 'photos/other': T1 }, NOW), { upload: [], remove: [], record: {} });
 });
 
 test('backupPhotos copies a new file from each bucket under the name of its bucket, then stores the record', async () => {
   const { calls, fetch, keys, record } = world({ photos: [file('u/f/1.jpg')], claims: [file('u/2.jpg')] });
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: ['photos/u/f/1.jpg', 'claims/u/2.jpg'], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: ['photos/u/f/1.jpg', 'claims/u/2.jpg'], removed: [] });
   assert.deepEqual(keys(), ['claims/u/2.jpg', 'photos/u/f/1.jpg']);
   assert.deepEqual(record(), {});
   assert.deepEqual(calls, [
@@ -156,7 +157,7 @@ test('backupPhotos copies a new file from each bucket under the name of its buck
 
 test('backupPhotos does not upload a file again when its copy is unchanged', async () => {
   const { fetch, made } = world({ photos: [file('a.jpg')], claims: [file('b.jpg')], copy: [copyOf('photos/a.jpg'), copyOf('claims/b.jpg')] });
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [] });
   assert.deepEqual(made('PUT'), [`${OBJECTS}/${RECORD}`]);
   assert.deepEqual(made('GET', `${SUPABASE}/storage/v1/object/`), []);
 });
@@ -171,7 +172,7 @@ test('backupPhotos uploads a changed file again, by size or by time, and a secon
 test('backupPhotos keeps a file that left the source until 30 full days after the run that first missed it', async () => {
   const { fetch, keys, record, made } = world({ photos: [file('kept.jpg')], claims: [file('kept.jpg')], copy: [copyOf('photos/kept.jpg'), copyOf('photos/gone.jpg'), copyOf('claims/kept.jpg'), copyOf('claims/gone.jpg')] });
   const missing = { 'photos/gone.jpg': NOW.toISOString(), 'claims/gone.jpg': NOW.toISOString() };
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [] });
   assert.deepEqual(record(), missing);
   assert.deepEqual((await backupPhotos(ENV, new Date(NOW.getTime() + 30 * DAY - HOUR), fetch)).removed, []);
   assert.deepEqual(record(), missing);
@@ -196,7 +197,7 @@ test('backupPhotos reads the stored record with the Cloudflare token and writes 
 
 test('backupPhotos clears the record of a file that is back at the source, and never removes it', async () => {
   const { fetch, keys, record, made } = world({ photos: [file('back.jpg')], copy: [copyOf('photos/back.jpg')], record: JSON.stringify({ 'photos/back.jpg': ago(40 * DAY) }) });
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [] });
   assert.deepEqual(record(), {});
   assert.deepEqual(keys(), ['photos/back.jpg']);
   assert.deepEqual(made('DELETE'), []);
@@ -232,18 +233,18 @@ test('backupPhotos changes nothing when a later page of a source list fails', as
   assert.deepEqual([made('PUT'), made('DELETE')], [[], []]);
 });
 
-test('backupPhotos leaves a bucket as it is when its source lists no files while its copy holds some, and still backs up the other', async () => {
+test('backupPhotos removes a claim photo from the copy 30 days after review deleted it, though the claims bucket then lists no files', async () => {
   const old = { 'claims/a.jpg': ago(40 * DAY) };
   const { fetch, keys, record, made } = world({ photos: [file('new.jpg')], claims: [], copy: [copyOf('claims/a.jpg'), copyOf('claims/b.jpg')], record: JSON.stringify(old) });
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: ['photos/new.jpg'], removed: [], skipped: ['claims'] });
-  assert.deepEqual(keys(), ['claims/a.jpg', 'claims/b.jpg', 'photos/new.jpg']);
-  assert.deepEqual(record(), old);
-  assert.deepEqual(made('DELETE'), []);
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: ['photos/new.jpg'], removed: ['claims/a.jpg'] });
+  assert.deepEqual(keys(), ['claims/b.jpg', 'photos/new.jpg']);
+  assert.deepEqual(record(), { 'claims/a.jpg': ago(40 * DAY), 'claims/b.jpg': NOW.toISOString() });
+  assert.deepEqual(made('DELETE'), [`${OBJECTS}/claims/a.jpg`]);
 });
 
-test('backupPhotos skips neither bucket on the first run, when the source and the copy are both empty', async () => {
+test('backupPhotos has nothing to do on the first run, when the source and the copy are both empty', async () => {
   const { fetch } = world();
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [] });
 });
 
 test('backupPhotos fails and removes nothing when an upload is refused, without naming the file', async () => {
@@ -288,7 +289,7 @@ test('backupPhotos changes nothing when the record or a list of the copy cannot 
 test('backupPhotos reads every page of a source bucket that holds more files than one page', async () => {
   const names = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'];
   const { calls, fetch, keys } = world({ photos: names.map((name) => file(name)), copy: [copyOf('photos/4.jpg'), copyOf('photos/5.jpg')], record: JSON.stringify({ 'photos/5.jpg': ago(40 * DAY) }), pageSize: 2 });
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: ['photos/1.jpg', 'photos/2.jpg', 'photos/3.jpg'], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: ['photos/1.jpg', 'photos/2.jpg', 'photos/3.jpg'], removed: [] });
   assert.deepEqual(keys(), names.map((name) => `photos/${name}`));
   assert.deepEqual(calls.filter((call) => call.url.endsWith('/list-v2/photos')), [listSource('photos'), listSource('photos', '2'), listSource('photos', '4')]);
 });
@@ -306,7 +307,7 @@ test('backupPhotos stops reading a source bucket when a page says no more follow
 test('backupPhotos reads every page of the copy when it holds more files than one page', async () => {
   const names = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'];
   const { fetch, record, made } = world({ photos: names.slice(0, 4).map((name) => file(name)), copy: names.map((name) => copyOf(`photos/${name}`)), pageSize: 2 });
-  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [], skipped: [] });
+  assert.deepEqual(await backupPhotos(ENV, NOW, fetch), { copied: [], removed: [] });
   assert.deepEqual(record(), { 'photos/5.jpg': NOW.toISOString() });
   assert.deepEqual(made('GET', `${OBJECTS}?per_page=1000&prefix=photos/`).length, 3);
 });
@@ -385,7 +386,7 @@ test('run as a command, it reports how many files it copied and removed, and nev
   assert.equal(run.status, 0);
 });
 
-test('run as a command, it warns about each bucket it left alone', () => {
+test('run as a command with both buckets empty, it starts the 30 days for each copy and removes nothing that night', () => {
   const run = runWith([
     ['api-keys', SECRETS],
     ['list-v2/', { objects: [], hasNext: false }],
@@ -394,7 +395,7 @@ test('run as a command, it warns about each bucket it left alone', () => {
     ['prefix=claims/', { result: [copyOf('claims/a.jpg')] }],
     ['', {}],
   ]);
-  assert.equal(run.stderr, 'backup-photos: photos listed no files while its copy holds some, so its copy was left as it is\nbackup-photos: claims listed no files while its copy holds some, so its copy was left as it is\n');
+  assert.equal(run.stderr, '');
   assert.equal(run.stdout, 'backup-photos: copied 0 and removed 0 in lit-and-found-backups\n');
   assert.equal(run.status, 0);
 });
