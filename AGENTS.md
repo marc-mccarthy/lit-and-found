@@ -36,11 +36,6 @@ pnpx eas-cli@latest <command>          # EAS; there is no global eas
 
 ## Owner decisions (settled; never re-ask)
 
-- Data use is settled. PROD starts with every public-facing place from GiveMeTheMike's 2026
-  Minnesota Holiday Lights Guide map (a website or Facebook page, businesses, churches, cities,
-  nonprofits, parks), credited to the guide, with no fake rows of any kind. DEV holds the whole
-  guide, private homes included, plus demo accounts and fake activity, so every feature can be
-  tested there.
 - Every display shows where it came from: imported from the guide (`displays.source`), demo data
   (`is_demo`, DEV only), or posted by a user (neither).
 - Partnering with GiveMeTheMike waits until DEV and PROD work well on all three platforms; the

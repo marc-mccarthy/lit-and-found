@@ -86,8 +86,8 @@ both before starting: they change. Each item below was checked against the files
 - [ ] iPhone: `Share.share({ title, message: url, url })` (`src/lib/display.ts:58`) may show the
   link twice in some share targets. Checked: the code; the effect needs an iPhone.
 - [ ] A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`
-  returns `SITE` for every variant). DEV's site is behind Access, so per-variant links help only
-  the owner. Checked: the code.
+  returns `SITE` for every variant). Checked: the
+  code.
 
 ### Alerts
 

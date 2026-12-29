@@ -92,24 +92,17 @@ jobs:
           code=000
           for i in $(seq 1 30); do
             code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/" || echo 000)
-            if [ "$TARGET" = prod ] && [ "$code" = 200 ]; then break; fi
-            if [ "$TARGET" = dev ] && [ "$code" = 302 ]; then break; fi
+            if [ "$code" = 200 ]; then break; fi
             sleep 10
           done
-          if [ "$TARGET" = prod ]; then
-            test "$code" = 200 || { echo "::error::$site/ returned $code" >&2; exit 1; }
-            curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
-          else
-            test "$code" = 302 || { echo "::error::DEV is not behind Cloudflare Access ($code)" >&2; exit 1; }
-            curl -sSI --max-time 20 "$site/" | grep -qi '^location: https://[a-z-]*\.cloudflareaccess\.com/'
-          fi
+          test "$code" = 200 || { echo "::error::$site/ returned $code" >&2; exit 1; }
+          curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
           {
             echo "### Deployed $TARGET"
             echo "- Commit: \`$(git rev-parse --short HEAD)\`"
             echo "- Site: $site"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # DEV's place search path is open through its own Access application; the rest of DEV asks for sign-in.
       - name: Check the place search
         if: inputs.ref == ''
         run: |
