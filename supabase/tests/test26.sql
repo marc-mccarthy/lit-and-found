@@ -11,6 +11,10 @@ insert into displays (slug, season, confirmed_year, title, location, address, ci
   ('map26-hidden', 'christmas', season_year(), 'Hidden', st_point(-93.1, 44.9, 4326)::geography, '5 A St', 'Blaine', '55434', 'pin', '{}', 'c2600001-0000-4000-a000-000000000001', 'hidden', false, 0),
   ('map26-faded', 'christmas', season_year() - 2, 'Faded', st_point(-93.1, 44.9, 4326)::geography, '6 A St', 'Blaine', '55434', 'pin', '{}', 'c2600001-0000-4000-a000-000000000001', 'live', false, 0),
   ('map26-demo', 'christmas', season_year(), 'Demo', st_point(-93.1, 44.9, 4326)::geography, '7 A St', 'Anoka', '55303', 'pin', '{}', 'c2600001-0000-4000-a000-000000000001', 'live', true, 0);
+-- Two homes, live and current: one posted as "My house", one claimed.
+insert into displays (slug, season, confirmed_year, title, location, address, city, zip, address_source, tags, created_by, status, self_listed, owner_id) values
+  ('map26-myhouse', 'christmas', season_year(), 'My house', st_point(-93.1, 44.9, 4326)::geography, '8 A St', 'Hopkins', '55343', 'pin', '{}', 'c2600001-0000-4000-a000-000000000001', 'live', true, null),
+  ('map26-claimed', 'christmas', season_year(), 'Claimed', st_point(-93.1, 44.9, 4326)::geography, '9 A St', 'Hopkins', '55343', 'pin', '{}', 'c2600001-0000-4000-a000-000000000001', 'live', false, 'c2600001-0000-4000-a000-000000000001');
 
 set role anon;
 select t('an anonymous visitor gets the live, current, real displays, most starred first',
@@ -20,6 +24,9 @@ select t('an anonymous visitor gets the live, current, real displays, most starr
        < array_position(array(select jsonb_array_elements_text(sitemap_entries() -> 'displays')), 'map26-live')));
 select t('pending, hidden, faded and demo displays are left out',
   not (sitemap_entries() -> 'displays') ?| array['map26-pending', 'map26-hidden', 'map26-faded', 'map26-demo']);
+select t('a home is left out, whether posted as "My house" or claimed, and so is a city page that only homes would fill',
+  not (sitemap_entries() -> 'displays') ?| array['map26-myhouse', 'map26-claimed']
+  and not (sitemap_entries() -> 'cities') ? 'mn/hopkins');
 select t('city pages come from the Christmas displays shown, as state/city paths',
   (sitemap_entries() -> 'cities') @> '["mn/st-paul", "wi/hudson"]'
   and not (sitemap_entries() -> 'cities') ?| array['mn/edina', 'mn/blaine', 'mn/anoka']);

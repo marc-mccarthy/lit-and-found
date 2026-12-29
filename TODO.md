@@ -213,14 +213,10 @@ both before starting: they change. Each item below was checked against the files
 
 ### Choices
 
-- [ ] Alerts: a cap per person per night (pick the number; today there is none).
-- [ ] Alerts: quiet hours. Displays carry no time zone, so a 2 am check-in alerts at 2 am.
 - [ ] Alerts on a display's nightly hours, not only on a lit check-in or the owner's switch
   (`last_lit_at` is set only by `check_in` and `set_display_tonight`).
 - [ ] Sign out signs out every device (`client.auth.signOut()` in `push.ts:67` is global); switch
   to `scope: 'local'`?
-- [ ] The sitemap lists user-posted homes as well as public places; public places only is
-  `home_of is null` in `sitemap_entries()`.
 - [ ] Idle anonymous accounts (stars and check-ins only) are never cleared; clear them after a
   time, count them for less, or leave them.
 - [ ] Tag some guide places "Photo spot" at import? None are today (0 of 235 on DEV, 0 of 116 on
