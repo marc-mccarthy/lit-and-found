@@ -12,12 +12,6 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Repo and pipeline
 
-- [ ] Format on commit is the one part of the standard's git hooks this repo lacks: it has no
-  formatter of its own. `pnpm exec prettier --check package.json` fails with "Cannot find package
-  '@nice-move/prettier-plugin-package-json'", because Prettier comes in only as another package's
-  dependency and reads `~/.prettierrc.yml`, which names a plugin this repo does not have. Needs the
-  owner's pick: add Prettier with the repo's own config and reformat every file once (a very large
-  diff: the code is written with long lines), or leave formatting out. Checked 2026-12-28.
 - [ ] Script names not yet the standard's: `test:app`, `test:node` and `test:db` have no `test`
   that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
@@ -211,19 +205,6 @@ both before starting: they change. Each item below was checked against the files
   - [ ] Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
     planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
-### Choices
-
-- [ ] Alerts on a display's nightly hours, not only on a lit check-in or the owner's switch
-  (`last_lit_at` is set only by `check_in` and `set_display_tonight`).
-- [ ] Sign out signs out every device (`client.auth.signOut()` in `push.ts:67` is global); switch
-  to `scope: 'local'`?
-- [ ] Idle anonymous accounts (stars and check-ins only) are never cleared; clear them after a
-  time, count them for less, or leave them.
-- [ ] Tag some guide places "Photo spot" at import? None are today (0 of 235 on DEV, 0 of 116 on
-  PROD), so date night on PROD favors walk-throughs.
-- [ ] Tests: pick a Jest `coverageThreshold` for `src/lib` (none in `package.json`; today 99.94% of
-  statements, 97.34% of branches, 100% of lines).
-
 ### Art and tools (not rechecked)
 
 - [ ] Antigravity's image backend failed with HTTP 500 on every try. When it works: the app icon,
@@ -241,6 +222,9 @@ both before starting: they change. Each item below was checked against the files
 
 ## Checked and dropped
 
+- Not needed, so not open (owner, 2026-12-29): alerts on a display's scheduled hours, signing out
+  of one device only, clearing idle anonymous accounts, "Photo spot" tags on imported places, a
+  Jest coverage floor, and a formatter with format on commit. Do not raise them again.
 - Cover OpenAI in the privacy policy: `/about` already says listings, photos and comments are
   checked by the OpenAI moderation service.
 - Let a redeploy of an earlier commit (`deploy.yml`, "Run workflow" with a commit) reach commits
