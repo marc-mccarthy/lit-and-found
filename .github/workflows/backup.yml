@@ -47,6 +47,11 @@ jobs:
           test -s backup/schema.sql && test -s backup/data.sql && test -s backup/jobs.sql
           tar -czf backup.tar.gz -C backup schema.sql data.sql jobs.sql
 
+      - name: Stop before any upload when the bucket holds more than 8 GB
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts/backup-room.mjs
+
       - name: Store it and delete all but the newest three and the weekly copy
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
