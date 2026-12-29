@@ -16,12 +16,6 @@ was checked. Delete an item in the same commit that finishes it.
   that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
   pattern". Checked 2026-12-28.
-- [ ] Ship `ci/develop-flow`. Run the code review first: none has been done on this branch. Then
-  create `develop` on GitHub from `main` (through the API, since the push hook refuses a push to
-  it), open the pull request into it, and after the `gate` check has passed once, add the ruleset
-  that requires it. `main` still carries the old one-file `ci.yml`, which deploys on a push, so
-  creating `develop` from it starts that old deploy of `main`'s code to DEV: expect that run.
-  Needs the owner's "ship". Checked 2026-12-29: `git ls-remote --heads origin` lists only `main`.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
@@ -111,11 +105,6 @@ both before starting: they change. Each item below was checked against the files
 
 ### Database and data
 
-- [ ] Switch the Backup workflow back on once this branch is on `main`. It is `disabled_manually`
-  on GitHub, and the copy on `main` today still uploads the dump as a workflow artifact in a public
-  repo, so it must not run before then. The new one is proven from this Mac: two real backups are
-  in the R2 bucket `lit-and-found-backups`, and one was restored into an empty local Supabase and
-  matched PROD (README "Restore a backup"). Checked 2026-12-29: `gh workflow list --all`.
 - [ ] Drop the old no-argument `delete_my_account()` in a new migration (the apps have never
   shipped, and the web release before `0033` is long gone). Checked: it still exists on DEV and
   PROD.
