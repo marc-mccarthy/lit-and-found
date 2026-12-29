@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-19
+Created: 2026-12-18 · Last updated: 2026-12-29
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -12,9 +12,57 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Repo and pipeline
 
+- [ ] Script names not yet the standard's: `test:app`, `test:node` and `test:db` have no `test`
+  that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
+  not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
+  pattern". Checked 2026-12-28.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
+
+### Phone app pattern
+
+The standard is `~/repos/CLAUDE.md` ("Phone apps") and `~/repos/docs/new-mobile-app.md`. Re-read
+both before starting: they change. Each item below was checked against the files on 2026-12-24.
+
+- [ ] Two copies, not three. `app.config.ts:6-10` has `development`, `preview` and `production`;
+  the ids are now `com.mccorlabs.litandfound`, `.dev` and `.preview` (owner's OK 2026-12-24). Drop
+  the `preview` variant and id, and name the variants `dev` and `prod`. Nothing is built yet (Expo
+  lists zero builds for `@mccarthy-labs/lit-and-found`), and the owner may still change the prefix
+  before the store accounts exist: an id cannot change once an app is in a store.
+- [ ] `eas.json` profiles are `development`, `preview`, `production`; the standard names them
+  `local`, `dev`, `prod`, reading Expo's `development`, `preview` and `production` environments.
+  Fill the `prod` submit profile (`eas.json:26` is `{}`).
+- [ ] Settings reach a cloud build only when someone runs `pnpm eas:env` by hand
+  (`scripts/eas-env.mjs`, `README.md:596`). Make the copy the first step of `deploy:dev` and
+  `deploy:prod`, so a build cannot use a stale value, and rename the script: `eas:env` starts with
+  the tool's name.
+- [ ] Scripts: bare `ios`, `android` and `web` (`package.json:61-63`) become `local:ios`,
+  `local:android` and `local:web`; they must compile and install the development build
+  (`expo run:ios`), which no script does today. `deploy:dev` and `deploy:prod` deploy only the
+  website; they must also run the phone builds.
+- [ ] `eas-cli` runs as `pnpm dlx eas-cli@latest` (`scripts/eas-env.mjs:21`, README, AGENTS.md),
+  unpinned. Make it a pinned dev dependency, run only through the deploy scripts.
+- [ ] Nothing for the phone apps runs in the pipeline. Add the builds to the `deploy` job in
+  `deploy.yml`: `develop` builds dev, `main` builds prod and submits it to TestFlight and the Play
+  internal track. `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only;
+  the standard keeps the deploy in `deploy.yml`.
+- [ ] `EXPO_TOKEN` is planned in a vault named `McCarthy Labs Stores`
+  (`docs/mobile-release.md:183,226`), which this repo's CI token cannot read. The standard puts
+  `EXPO_TOKEN` in `Lit and Found Prod` and `Lit and Found Dev`, and the raw Apple and Google keys
+  in `Secrets`.
+- [ ] `AGENTS.md:114` and `docs/mobile-release.md:382` describe over-the-air updates, but
+  `expo-updates` is not installed and the standard does not use them yet. Remove the mentions.
+- [ ] A bare `pnpm expo run:ios` (`docs/mobile-release.md:340`) builds the production id with no
+  backend check, because an unset `APP_VARIANT` is treated as the web build
+  (`app.config.ts:13,30`). The `local:ios` and `local:android` scripts fix the command; the docs
+  must name them.
+- [ ] Before the first upload: set `ios.config.usesNonExemptEncryption` and the privacy manifest
+  in the app config. Checked: `app.json` and `app.config.ts` have neither. The photo, camera and
+  location permission texts are already set (`app.json:35-36,51`).
+- [ ] Rewrite `docs/mobile-release.md` to match the standard once the items above are done; it
+  still says Xcode 27.2 (`:74`) where this file says 27.3, and uses `mccarthylabs.com` (`:14`)
+  where the apps live under `mccorlabs.com`.
 
 ### Website and Worker
 
@@ -81,10 +129,19 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Accounts and paid services (before inviting the public)
 
-- [ ] Place search: Photon's public server allows only "very occasional searches" since 2026-12-07
-  (komoot/photon PR #1169 and README), and the search box sends one per typing pause. Run a Photon
-  instance or move `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per the design), then set `EXPO_PUBLIC_GEOCODER_URL` or
-  the key. The most pressing one.
+- [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
+  allows each visitor address 30 requests a minute. Two things are left:
+  - After the first DEV deploy of this, check the search from the app run on this Mac
+    (`pnpm deploy:local`, `http://localhost:8081`) and from a phone app. The path is already open:
+    the Access application `Lit & Found Dev place search` lets anyone reach
+    `dev.lit-and-found.mccorlabs.com/api/places/*`, and the rest of DEV still asks for sign-in.
+    Checked 2026-12-28 with `curl`: that path answers 404 from the Worker now deployed there, which
+    has no such route yet, and `/` and `/api/other` redirect to the sign-in page.
+  - Once the Apple and Google developer accounts exist, make the two routes accept only the real
+    apps: `@expo/app-integrity` (Apple App Attest and Google Play Integrity), checked in the
+    Worker. Not before: it needs both accounts, does not run on a simulator or emulator, and is
+    in alpha (Expo docs, read 2026-12-28). Until then a script can still call the routes, and only
+    the per-visitor limit holds it back.
 - [ ] Routes: the public OSRM server is for "reasonable, non-commercial use", at most 1 request a
   second (OSRM wiki, Demo server). Run OSRM on Minnesota data or use a paid router, and set
   `EXPO_PUBLIC_ROUTER_URL`; a foot profile there can replace the straight-line walk estimate.
@@ -108,8 +165,6 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### iPhone and Android
 
-- [ ] Confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they
-  cannot change once an app is in a store.
 - [ ] Apple and Google developer accounts under the LLC, then fill `submit.production` in
   `eas.json` (now `{}`).
 - [ ] Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key,
@@ -139,23 +194,6 @@ was checked. Delete an item in the same commit that finishes it.
   - [ ] Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
     planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
-### Choices
-
-- [ ] Alerts: a cap per person per night (pick the number; today there is none).
-- [ ] Alerts: quiet hours. Displays carry no time zone, so a 2 am check-in alerts at 2 am.
-- [ ] Alerts on a display's nightly hours, not only on a lit check-in or the owner's switch
-  (`last_lit_at` is set only by `check_in` and `set_display_tonight`).
-- [ ] Sign out signs out every device (`client.auth.signOut()` in `push.ts:67` is global); switch
-  to `scope: 'local'`?
-- [ ] The sitemap lists user-posted homes as well as public places; public places only is
-  `home_of is null` in `sitemap_entries()`.
-- [ ] Idle anonymous accounts (stars and check-ins only) are never cleared; clear them after a
-  time, count them for less, or leave them.
-- [ ] Tag some guide places "Photo spot" at import? None are today (0 of 235 on DEV, 0 of 116 on
-  PROD), so date night on PROD favors walk-throughs.
-- [ ] Tests: pick a Jest `coverageThreshold` for `src/lib` (none in `package.json`; today 99.94% of
-  statements, 97.34% of branches, 100% of lines).
-
 ### Art and tools (not rechecked)
 
 - [ ] Antigravity's image backend failed with HTTP 500 on every try. When it works: the app icon,
@@ -170,22 +208,3 @@ was checked. Delete an item in the same commit that finishes it.
   `sprites/ofm_f384`, which may be retired.
 - [ ] If a season nears 20,000 displays in one project, lower the map files' cap or split them by
   region.
-
-## Checked and dropped
-
-- Cover OpenAI in the privacy policy: `/about` already says listings, photos and comments are
-  checked by the OpenAI moderation service.
-- "This Mac has no Xcode": Xcode 27.3 is installed (the iPhone run itself is under `## Later`).
-- Check the cron jobs exist (and turn on `pg_cron` by hand if a migration could not): all seven
-  are scheduled on DEV and PROD.
-- Restart the build loop: the loop finished (`ALL PARTS COMPLETE`) and is removed; its log,
-  `docs/plans/app-build.md`, is in git history.
-- Delete a test account on DEV once: done in QA sweep slice 6.
-- `https://lit-and-found.undefined` share links (`src/lib/outside.ts`): no reachable case. Web
-  shares use the page's own origin (`src/lib/display.ts:53`) and never send `APP_AGENT`; app builds
-  refuse to build without `EXPO_PUBLIC_ROOT_DOMAIN` (`app.config.ts:32`); only a bare `expo start` with
-  no env file hits it, and that run has no Supabase either.
-- Tests for `scripts/build-map-style.mjs`, `scripts/copy-map-worker.js` and the rest of `deploy.mjs`
-  (72%) and `eas-env.mjs` (75%): the untested lines only run real commands (`git archive`, `op`,
-  `eas`, `wrangler`, a file copy). Their logic is tested (`nightStyle.test.ts`, `deploySteps`,
-  `stepEnv`, `plan`, `setArgs`), and the worker copy runs before every web build and e2e run.

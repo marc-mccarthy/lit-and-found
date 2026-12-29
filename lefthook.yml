@@ -1,0 +1,15 @@
+pre-commit:
+  commands:
+    lint:
+      glob: '*.{ts,tsx,js,mjs}'
+      run: pnpm exec eslint --no-warn-ignored {staged_files}
+      fail_text: 'Lint errors. Fix before committing.'
+
+pre-push:
+  commands:
+    branch:
+      run: node scripts/pre-push-guard.mjs
+      use_stdin: true
+    typecheck:
+      run: pnpm typecheck
+      fail_text: 'Type errors. Fix before pushing.'

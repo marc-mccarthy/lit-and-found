@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { photonGeocoder, photonTreats } from './geocoder';
+import { geoapifyGeocoder, geoapifyTreats } from './geocoder';
 import { APP_AGENT, outsideFetch, siteFor } from './outside';
 import { osrmRouter } from './router';
 import { openMeteo } from './weather';
@@ -22,15 +22,15 @@ describe('outsideFetch', () => {
     jest.replaceProperty(Platform, 'OS', os);
     const calls = fakeFetch();
     const signal = new AbortController().signal;
-    await outsideFetch('https://photon.example/api/?q=Edina', { signal });
-    expect(calls).toEqual([['https://photon.example/api/?q=Edina', { signal, headers: { 'User-Agent': APP_AGENT } }]]);
+    await outsideFetch('https://places.example/?text=Edina', { signal });
+    expect(calls).toEqual([['https://places.example/?text=Edina', { signal, headers: { 'User-Agent': APP_AGENT } }]]);
     expect(APP_AGENT).toMatch(/^LitAndFound\/\S+ \(\+https:\/\//);
   });
 
   it('leaves the browser its own agent on the web', async () => {
     const calls = fakeFetch();
-    await outsideFetch('https://photon.example/api/?q=Edina', {});
-    expect(calls).toEqual([['https://photon.example/api/?q=Edina', {}]]);
+    await outsideFetch('https://places.example/?text=Edina', {});
+    expect(calls).toEqual([['https://places.example/?text=Edina', {}]]);
   });
 });
 
@@ -39,11 +39,11 @@ describe('the outside services', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     const calls = fakeFetch({ features: [], code: 'Ok', durations: [[0]], routes: [], current: { temperature_2m: 20, wind_speed_10m: 5 } });
     const here = { lng: -93.2, lat: 44.97 };
-    await photonGeocoder('https://photon.example').search('Edina', null);
-    await photonTreats('https://photon.example')(here);
+    await geoapifyGeocoder('https://places.example').search('Edina', null);
+    await geoapifyTreats('https://places.example')(here);
     await osrmRouter('https://osrm.example').table([here, here], 'drive');
     await openMeteo('https://weather.example').windChill(here);
-    expect(calls.map(([url]) => new URL(url).host)).toEqual(['photon.example', 'photon.example', 'osrm.example', 'weather.example']);
+    expect(calls.map(([url]) => new URL(url).host)).toEqual(['places.example', 'places.example', 'osrm.example', 'weather.example']);
     for (const [, init] of calls) expect(init.headers).toEqual({ 'User-Agent': APP_AGENT });
   });
 });

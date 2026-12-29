@@ -3,7 +3,7 @@ import { test } from '@playwright/test';
 import { DETAIL, mockBackend, mockRouting, PIN, signIn } from './mock';
 
 // Screenshots for design review, not checks; the config leaves them out of normal runs.
-// `npx playwright test e2e/screens.spec.ts` writes them to test-results/screens/.
+// `pnpm exec playwright test e2e/screens.spec.ts` writes them to test-results/screens/.
 
 const PINS = [PIN, { ...PIN, id: '10000000-0000-4000-8000-000000000002', slug: 'elm-glow', lng: PIN.lng + 0.01, lat: PIN.lat + 0.005, lit_state: null }];
 const DETAIL_WITH_COMMENT = {
@@ -36,8 +36,8 @@ const FOUND = [
   { slug: 'maple-grove-glow', title: 'Maple Grove Holiday Glow on the Lake', city: 'Maple Grove', lng: -93.45, lat: 45.07 },
 ];
 const PLACES = [
-  { geometry: { coordinates: [-93.46, 45.07] }, properties: { type: 'city', name: 'Maple Grove', city: 'Maple Grove', state: 'Minnesota', country: 'United States' } },
-  { geometry: { coordinates: [-93.1, 44.9] }, properties: { type: 'street', name: 'Maple Street', city: 'St Paul', state: 'Minnesota', country: 'United States' } },
+  { geometry: { coordinates: [-93.46, 45.07] }, properties: { result_type: 'city', name: 'Maple Grove', city: 'Maple Grove', state: 'Minnesota', country: 'United States' } },
+  { geometry: { coordinates: [-93.1, 44.9] }, properties: { result_type: 'street', name: 'Maple Street', city: 'St Paul', state: 'Minnesota', country: 'United States' } },
 ];
 
 test('search @screens', async ({ page }, info) => {

@@ -739,7 +739,7 @@ test.describe('controls behind a tap are in the feature list', () => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng });
     await signIn(page);
-    const cafe = { geometry: { coordinates: [PIN.lng - 0.002, PIN.lat - 0.002] }, properties: { name: 'Cocoa Corner', housenumber: '12', street: 'Main St', city: 'Minneapolis', osm_key: 'amenity', osm_value: 'cafe' } };
+    const cafe = { geometry: { coordinates: [PIN.lng - 0.002, PIN.lat - 0.002] }, properties: { name: 'Cocoa Corner', housenumber: '12', street: 'Main St', city: 'Minneapolis' } };
     const tours = { '/rest/v1/tours': () => ({ status: 200, json: [{ id: TOUR.id, name: 'Lake loop', stops: [] }] }) };
     const mocks = {
       ...BASE,
@@ -747,7 +747,7 @@ test.describe('controls behind a tap are in the feature list', () => {
       post_display: rpcError(400, 'duplicate:maple-street-lights'),
       add_to_tour: () => 1,
     };
-    await mockBackend(page, mocks, (_query, url) => (url.pathname === '/reverse' ? [cafe] : []), tours);
+    await mockBackend(page, mocks, (_query, url) => (url.pathname === '/api/places/treats' ? [cafe] : []), tours);
     await mockRouting(page);
     await page.goto('/add');
     await named(page, 'button', 'My house').click();

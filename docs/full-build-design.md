@@ -731,7 +731,7 @@ Keeps the back seat busy until the last stop.
 A walk through the lights that ends somewhere warm.
 
 1. **A new goal** in the route planner, "Date night", which sets walking and 30 to 60 minutes and favors displays tagged walk-through or photo spot.
-2. **The finish.** Near the last stop, the app looks up the nearest cafe, ice cream or dessert place (within 800 m) through the Photon geocoder's OpenStreetMap places, and makes it the route's end. If none is found, the walk loops back to the start. Photon may not include opening hours, so the finish says "Check hours" with a link.
+2. **The finish.** Near the last stop, the app looks up the nearest cafe, ice cream or dessert place (within 800 m) through Geoapify's places search, and makes it the route's end. If none is found, the walk loops back to the start. Geoapify may not include opening hours, so the finish says "Check hours" with a link.
 3. **A new tag**, "Photo spot", in the filter chips and the add form.
 4. **Getting there.** The maps buttons take you to the walk's start, as for any route.
 
@@ -760,7 +760,7 @@ Cap at 1 promotional push per user per week. Every category has its own switch i
 
 - **CI:** GitHub Actions runs type checks, lint, unit tests and SQL migration tests on every pull request; merges to `main` deploy the web app (`eas deploy`) and Edge Functions, and publish an over-the-air update to the preview channel.
 - **Releases:** native builds through EAS Build; store submission through EAS Submit. JavaScript-only fixes go out over the air with EAS Update.
-- **Backups:** Supabase Pro daily backups (kept 7 days) plus a weekly `pg_dump` from CI to your own S3 bucket, kept 90 days.
+- **Backups:** a nightly dump from CI to a private R2 bucket; see `README.md`.
 - **Secrets:** API keys (Geocodio, OpenAI moderation, Expo push access token) live only in Supabase Edge Function secrets and EAS environment variables, never in the app bundle.
 - **December on-call:** check the moderation queue morning and evening, watch Sentry and the Supabase usage dashboard daily.
 
@@ -854,13 +854,13 @@ glowsota/
 
 ### Core libraries
 
-`expo-router`, `@maplibre/maplibre-react-native`, `maplibre-gl` + `react-map-gl`, `@supabase/supabase-js`, `@tanstack/react-query` (caching and retries), `expo-image` (fast cached images with blurhash), `expo-image-picker`, `expo-image-manipulator`, `expo-location`, `expo-notifications`, `expo-apple-authentication`, `@react-native-google-signin/google-signin`, `@sentry/react-native`, `posthog-react-native`. Run `npx expo-doctor` after adding each one; it flags libraries that do not support the New Architecture.
+`expo-router`, `@maplibre/maplibre-react-native`, `maplibre-gl` + `react-map-gl`, `@supabase/supabase-js`, `@tanstack/react-query` (caching and retries), `expo-image` (fast cached images with blurhash), `expo-image-picker`, `expo-image-manipulator`, `expo-location`, `expo-notifications`, `expo-apple-authentication`, `@react-native-google-signin/google-signin`, `@sentry/react-native`, `posthog-react-native`. Run `pnpx expo-doctor` after adding each one; it flags libraries that do not support the New Architecture.
 
 ### First ten tasks
 
 - [ ] File the LLC online and request a D-U-N-S number
 - [ ] Buy glowsota.com and twinklecities.com at Namecheap
-- [ ] `npx create-expo-app@latest glowsota` and push to GitHub
+- [ ] `pnpx create-expo-app@latest glowsota` and push to GitHub
 - [ ] Create Supabase `glowsota-dev` (Free) and `glowsota-prod` (Pro); enable PostGIS, pg\_trgm, pg\_cron
 - [ ] Write and apply the first migration from the Data model section
 - [ ] Write `import-metrogis.ts`; load address points and road centerlines

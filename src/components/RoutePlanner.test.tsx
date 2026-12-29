@@ -56,7 +56,7 @@ jest.mock('@/components/SearchBox', () => {
 });
 jest.mock('@/lib/announce', () => ({ useAnnounce: jest.fn() }));
 jest.mock('@/lib/clock', () => ({ useNow: () => new Date(mockNow) }));
-jest.mock('@/lib/geocoder', () => ({ findTreat: jest.fn() }));
+jest.mock('@/lib/geocoder', () => ({ findTreat: jest.fn(), GEOAPIFY_CREDIT: 'Powered by Geoapify' }));
 jest.mock('@/lib/route', () => ({ ...jest.requireActual('@/lib/route'), planRoute: jest.fn() }));
 jest.mock('@/lib/router', () => ({ ...jest.requireActual('@/lib/router'), router: { table: jest.fn(), path: jest.fn() }, withTimeout: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({
@@ -785,7 +785,9 @@ describe('RoutePlanner result', () => {
       'width: 22px; height: 22px; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom-right-radius: 11px; border-bottom-left-radius: 11px; border-top-width: 4px; border-right-width: 4px; border-bottom-width: 4px; border-left-width: 4px; border-top-color: rgb(143, 184, 255); border-right-color: rgb(143, 184, 255); border-bottom-color: rgb(143, 184, 255); border-left-color: rgb(143, 184, 255);',
     );
     expect(style(words)).toBe('flex: 1 1 0%; gap: 2px;');
-    expect([...words.children].map((el) => el.textContent)).toEqual(['Finish: warm up at', 'Cocoa Bar', '12 Main St', 'Check hours']);
+    expect([...words.children].map((el) => el.textContent)).toEqual(['Finish: warm up at', 'Cocoa Bar', '12 Main St', 'Check hours', 'Powered by Geoapify']);
+    expect(atoms(words.children[4])).toEqual(await probe(s.dim));
+    expect(style(words.children[4])).toBeNull();
     expect(style(words.children[1])).toBe('font-weight: 600;');
     expect(atoms(words.children[1])).toEqual(await probe(s.text));
     const link = words.children[3];
@@ -806,7 +808,7 @@ describe('RoutePlanner result', () => {
 
   it('leaves the address line out for a cafe without one', async () => {
     await planned(route({ treat: { ...TREAT, address: '' } }), {}, () => chip('Date night'));
-    expect([...byId('route-treat')!.children[1].children].map((el) => el.textContent)).toEqual(['Finish: warm up at', 'Cocoa Bar', 'Check hours']);
+    expect([...byId('route-treat')!.children[1].children].map((el) => el.textContent)).toEqual(['Finish: warm up at', 'Cocoa Bar', 'Check hours', 'Powered by Geoapify']);
   });
 
   it('says when to leave for a route planned before dusk, and notes estimated drive times', async () => {

@@ -233,7 +233,7 @@ export function sourceItems(root) {
   }
   for (const [name, file] of jobs) add('job', name, file);
   const worker = 'worker/index.mjs';
-  for (const path of ['/sitemap.xml', '/robots.txt']) {
+  for (const path of ['/sitemap.xml', '/robots.txt', '/api/places/search', '/api/places/treats']) {
     if (existsSync(join(root, worker)) && read(worker).includes(`'${path}'`)) add('path', path, worker);
   }
   for (const file of code) for (const name of controlNames(read(file))) add('control', name, file);

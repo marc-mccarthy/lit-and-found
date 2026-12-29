@@ -1,6 +1,8 @@
 // The site's Worker. Files in dist are served before it runs, except `/` (wrangler.jsonc); every other path reaches
-// it: the app page (with a page's own head for the home, display, city and tour links), /sitemap.xml and /robots.txt.
+// it: the app page (with a page's own head for the home, display, city and tour links), /sitemap.xml, /robots.txt
+// and the place search under /api/places/ (places.mjs).
 import { headFor, headTags, pageFor, robotsTxt, sitemapXml, withHead } from './meta.mjs';
+import { places, searchUrl, treatsUrl } from './places.mjs';
 
 // Responses made here skip public/_headers, so the page gets its `/*` headers here (a test keeps them equal).
 export const PAGE_HEADERS = {
@@ -88,6 +90,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/sitemap.xml') return sitemap(env, url);
     if (url.pathname === '/robots.txt') return new Response(robotsTxt(siteOrigin(env, url)), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    if (url.pathname === '/api/places/search') return places(request, env, siteOrigin(env, url), searchUrl);
+    if (url.pathname === '/api/places/treats') return places(request, env, siteOrigin(env, url), treatsUrl);
     // A missing file (a stale bundle name) is a 404, not the app page.
     if (/\.[a-z0-9]+$/i.test(url.pathname.split('/').pop())) return new Response('Not found', { status: 404 });
     return appPage(request, env, url, ctx);

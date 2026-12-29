@@ -82,7 +82,7 @@ function isError(v: unknown): v is RpcError {
   return typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
 }
 
-/** A Photon answer: features or an HTTP status, given the query ('' for a reverse lookup) and the whole URL. */
+/** The site's place search answer: features or an HTTP status, given the query ('' for a treats lookup) and the whole URL. */
 export type Geocode = (query: string, url: URL) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */
@@ -129,7 +129,7 @@ export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocod
   );
   await page.route(`${MOCK_GEOCODER}/**`, (route) => {
     const url = new URL(route.request().url());
-    const answer = geocode(url.searchParams.get('q') ?? '', url);
+    const answer = geocode(url.searchParams.get('text') ?? '', url);
     return typeof answer === 'number' ? route.fulfill({ status: answer, body: '' }) : route.fulfill({ json: { features: answer } });
   });
   await page.route(`${MOCK_SUPABASE}/**`, async (route: Route) => {

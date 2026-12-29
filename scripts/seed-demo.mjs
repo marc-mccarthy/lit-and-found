@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Demo data for DEV and local databases, never PROD:
-//   op run --env-file=db.dev.env -- node scripts/seed-demo.mjs [<database URL>] [--count N] [--real-addresses] [--remove]
+//   op run --env-file=app.dev.env -- node scripts/seed-demo.mjs [<database URL>] [--count N] [--real-addresses] [--remove]
 // The same seed, count and database contents always give the same rows. Seeding replaces earlier demo data.
 // Demo accounts also star, comment, check in and add photos on the real guide places (scripts/load-places.mjs).
 import { authDefaults, copy, psql, rows, seasonYear } from './db.mjs';
