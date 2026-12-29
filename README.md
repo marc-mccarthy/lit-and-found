@@ -664,11 +664,16 @@ the `test` job), on the Node version in `.node-version`, with a `postgis/postgis
 container for `test:db`. The `gate` job reports on every pull request and is the one check
 `develop` requires; `branch-flow` fails a pull request into `main` that does not come from
 `develop`. When end-to-end tests fail, their Playwright traces are kept as the `playwright-traces`
-artifact for 7 days. On this Mac, `lefthook.yml` lints the staged files on commit and typechecks on
-push (`pnpm install` installs the hooks).
+artifact for 7 days. On this Mac, `lefthook.yml` lints the staged files on commit, and on push it
+typechecks and refuses a push to `main` or `develop` (`scripts/pre-push-guard.mjs`); `pnpm install`
+installs the hooks.
 
-A push to `develop` or `main` runs `.github/workflows/deploy.yml`, which migrates the database and
-then deploys the site: `develop` goes to DEV and `main` to PROD. The tests are not run again. It
+A push to `develop` or `main` runs `.github/workflows/deploy.yml`. Its `guard` job
+(`scripts/deploy-guard.mjs`) asks GitHub about the commit and stops the run unless it is the merge
+commit of a pull request into that branch whose `gate` check passed, and, on `main`, one that came
+from `develop`; GitHub enforces no branch rules on a free private repo, so a direct push never
+deploys. The `deploy` job then migrates the database and deploys the site: `develop` goes to DEV
+and `main` to PROD. The tests are not run again. It
 reads `app.<target>.env` through the `OP_SERVICE_ACCOUNT_TOKEN` repository secret (a 1Password
 service account `Lit and Found 1Pass SA Token`, read-only on the `Lit and Found` vault), and a
 running deploy is never cancelled. One Supabase access token serves both projects, and so does
@@ -684,7 +689,7 @@ backups, and `scripts/backup.mjs` stores the dump in the private R2 bucket `lit-
 as `nightly-<UTC time>Z-<run id>.tar.gz`. The run on Sunday (UTC) stores the same dump a second
 time as `weekly-…`. Each run then deletes all but the newest three nightly files and the newest
 weekly file, so the bucket never holds more than four dumps; a nightly run never deletes the weekly file.
-Sign-in sessions and tokens are left out. The same run then copies PROD's photo files: `scripts/backup-photos.mjs` copies each new or changed file in the `photos` and `claims` storage buckets to the same R2 bucket, as `photos/<path>` and `claims/<path>`. A file deleted from storage is removed from the copy 30 days after the first run that finds it gone; `missing-files.json` in the bucket records that day for each such file. A file still in storage is never removed from the copy. When a storage bucket lists no files at all while its copy holds some, the run leaves that copy as it is and says so in its log. DEV is not backed up. A dump is never a workflow artifact: this repo is public. A redeploy of an earlier commit ("Run workflow" on `deploy.yml`) cannot reach a commit from before the env files were folded into `app.*.env`: those commits kept the deploy token in `deploy.env`.
+Before it uploads anything, `scripts/backup-room.mjs` adds up every file in the bucket and fails the run when they pass 8 GB, so the bucket stays under the 10 GB that R2 stores free. Sign-in sessions and tokens are left out. The same run then copies PROD's photo files: `scripts/backup-photos.mjs` copies each new or changed file in the `photos` and `claims` storage buckets to the same R2 bucket, as `photos/<path>` and `claims/<path>`. A file deleted from storage is removed from the copy 30 days after the first run that finds it gone; `missing-files.json` in the bucket records that day for each such file. A file still in storage is never removed from the copy. When a storage bucket lists no files at all while its copy holds some, the run leaves that copy as it is and says so in its log. DEV is not backed up. A dump is never a workflow artifact: this repo is public. A redeploy of an earlier commit ("Run workflow" on `deploy.yml`) cannot reach a commit from before the env files were folded into `app.*.env`: those commits kept the deploy token in `deploy.env`.
 
 ## Restore a backup
 

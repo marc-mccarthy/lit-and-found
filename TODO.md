@@ -28,8 +28,11 @@ was checked. Delete an item in the same commit that finishes it.
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
   pattern". Checked 2026-12-28.
 - [ ] GitHub has no `develop` branch yet (`git ls-remote --heads origin` lists only `main`). At the
-  first ship: push `develop` from `main`, open this branch's pull request into it, and after the
-  `gate` check has passed once, add the ruleset that requires it. Needs the owner's "ship".
+  first ship: create `develop` on GitHub from `main` (through the API, since the push hook refuses
+  a push to it), open this branch's pull request into it, and after the `gate` check has passed
+  once, add the ruleset that requires it. `main` still carries the old one-file `ci.yml`, which
+  deploys on a push, so creating `develop` from it starts that old deploy of `main`'s code to DEV:
+  expect that run. Needs the owner's "ship".
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.

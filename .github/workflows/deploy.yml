@@ -16,9 +16,28 @@ permissions:
   contents: read
 
 jobs:
+  # GitHub enforces no branch rules on a private repo, so the deploy refuses a commit that skipped the pull request.
+  guard:
+    name: Came through a passed pull request
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/deploy-guard.mjs
+
   deploy:
     name: Deploy
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.actor != 'dependabot[bot]'
+    needs: guard
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # A deploy must never stop halfway through a migration, and two deploys of one copy never overlap.

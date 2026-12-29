@@ -7,6 +7,9 @@ pre-commit:
 
 pre-push:
   commands:
+    branch:
+      run: node scripts/pre-push-guard.mjs
+      use_stdin: true
     typecheck:
       run: pnpm typecheck
       fail_text: 'Type errors. Fix before pushing.'
