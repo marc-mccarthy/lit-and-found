@@ -10,11 +10,6 @@ was checked. Delete an item in the same commit that finishes it.
 
 ## Later
 
-- [ ] Review and ship `ci/develop-flow`: 20 commits ahead of `origin/main` and never pushed
-  (`git rev-list --count origin/main..ci/develop-flow`), with no code review; one was started on
-  2026-12-24 and never reported. The remote has no `develop` branch (`git branch -r`), so a merge
-  goes to `main` and deploys PROD. Owner's OK first on creating `develop` or merging to `main`.
-
 ### Repo and pipeline
 
 - [ ] Format on commit is the one part of the standard's git hooks this repo lacks: it has no
@@ -27,12 +22,12 @@ was checked. Delete an item in the same commit that finishes it.
   that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
   pattern". Checked 2026-12-28.
-- [ ] GitHub has no `develop` branch yet (`git ls-remote --heads origin` lists only `main`). At the
-  first ship: create `develop` on GitHub from `main` (through the API, since the push hook refuses
-  a push to it), open this branch's pull request into it, and after the `gate` check has passed
-  once, add the ruleset that requires it. `main` still carries the old one-file `ci.yml`, which
-  deploys on a push, so creating `develop` from it starts that old deploy of `main`'s code to DEV:
-  expect that run. Needs the owner's "ship".
+- [ ] Ship `ci/develop-flow`. Run the code review first: none has been done on this branch. Then
+  create `develop` on GitHub from `main` (through the API, since the push hook refuses a push to
+  it), open the pull request into it, and after the `gate` check has passed once, add the ruleset
+  that requires it. `main` still carries the old one-file `ci.yml`, which deploys on a push, so
+  creating `develop` from it starts that old deploy of `main`'s code to DEV: expect that run.
+  Needs the owner's "ship". Checked 2026-12-29: `git ls-remote --heads origin` lists only `main`.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
