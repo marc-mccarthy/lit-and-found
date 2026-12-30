@@ -1,6 +1,6 @@
 # Mobile release
 
-Created: 2026-12-11 · Last updated: 2026-12-11
+Created: 2026-12-11 · Last updated: 2026-12-30
 
 A step-by-step setup for publishing Lit & Found, and every later app from the same LLC, to Android phones, iPhones, Google Play and the App Store. Checked against the Expo, Apple and Google docs on 2026-12-11. Where a screen label might differ slightly on the website, the step names the page to open.
 
@@ -106,7 +106,11 @@ Then get the **D-U-N-S number** (free; never pay a third-party site for it):
 2. If it is listed, note the 9-digit number.
 3. If not, submit the request on the same page. Dun & Bradstreet may phone or email you; keep the LLC's formation papers handy. Expect a few days to two weeks.
 
-Save the number in 1Password (Phase 4) as soon as you have it.
+The number is saved in 1Password (Phase 4). To read it:
+
+```sh
+op read "op://McCarthy Labs LLC/McCarthy Labs LLC/Tax and IDs/D-U-N-S number"
+```
 
 ---
 
@@ -177,17 +181,17 @@ This lets Expo upload Android builds to Play.
 
 One **company vault** for things every app shares, and one **vault per app** for that app's own secrets. Nothing from either goes in a repository.
 
-Create the company vault (pick your own name):
+The company vault exists, made 2026-12-13:
 
 ```sh
-op vault create "McCarthy Labs Stores"
+op vault get "McCarthy Labs LLC"
 ```
 
 Items to keep in the company vault:
 
 | Item | What to store |
 |---|---|
-| `Company identity` | Legal name, address, D-U-N-S number, website, work email |
+| `McCarthy Labs LLC` (exists) | Legal name, address, EIN, D-U-N-S number, website, work email |
 | `Apple Developer` | Account Holder Apple Account login, Team ID (shown in the developer account under Membership) |
 | `App Store Connect API key` | The `.p8` file as an attachment, Key ID, Issuer ID |
 | `Apple push key` | The `.p8` file as an attachment, Key ID |
