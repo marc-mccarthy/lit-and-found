@@ -193,11 +193,13 @@ Items to keep in the company vault:
 |---|---|
 | `McCarthy Labs LLC` (exists) | Legal name, address, EIN, D-U-N-S number, website, work email |
 | `Apple Developer` | Account Holder Apple Account login, Team ID (shown in the developer account under Membership) |
-| `App Store Connect API key` | The `.p8` file as an attachment, Key ID, Issuer ID |
-| `Apple push key` | The `.p8` file as an attachment, Key ID |
+| `App Store Connect API key` | Key ID, Issuer ID |
+| `Apple push key` | Key ID |
 | `Google Play Console` | Login, developer account id |
-| `Google Play service account` | The `.json` file as an attachment, the service account email |
-| `Expo` | Your Expo login, and the robot token (Phase 5.3) |
+| `Google Play service account` | The service account email |
+| `Expo` | Your Expo login |
+
+The raw key files (the two `.p8` files and the `.json` file) are kept as documents in the `Secrets` vault. The Expo robot token (Phase 5.3) goes in each app's own items as `EXPO_TOKEN`.
 
 Each app's vault (for example `Lit and Found`) keeps that app's own secrets, plus a backup of its Android upload key (Phase 6.4) and its Firebase push key (Phase 6.5).
 
@@ -222,12 +224,12 @@ The first app's setup (Phase 6.3) uploads them through `eas credentials`. After 
 
 1. Open https://expo.dev/accounts/mccarthy-labs/settings/access-tokens
 2. Under **Robot users**, add a robot named `ci` with the **Developer** role, then create a token for it.
-3. Copy the token into the `Expo` item in 1Password as `robot token`.
+3. Copy the token into the app's two 1Password items, for example `Lit and Found Prod` and `Lit and Found Dev`, as the field `EXPO_TOKEN`.
 
 To run any Expo command with it instead of your login:
 
 ```sh
-op run --env-file=<(echo 'EXPO_TOKEN=op://McCarthy Labs Stores/Expo/robot token') -- pnpm dlx eas-cli@latest whoami
+op run --env-file=<(echo 'EXPO_TOKEN=op://Lit and Found/Lit and Found Prod/EXPO_TOKEN') -- pnpm dlx eas-cli@latest whoami
 ```
 
 For Expo Workflows started from GitHub, install the Expo GitHub app from the project's **GitHub** settings page; Expo adds its own robot for those runs.

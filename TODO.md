@@ -45,10 +45,6 @@ both before starting: they change. Each item below was checked against the files
   `deploy.yml`: `develop` builds dev, `main` builds prod and submits it to TestFlight and the Play
   internal track. `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only;
   the standard keeps the deploy in `deploy.yml`.
-- [ ] `EXPO_TOKEN` is planned in a vault named `McCarthy Labs Stores`
-  (`docs/mobile-release.md:183,226`), which this repo's CI token cannot read. The standard puts
-  `EXPO_TOKEN` in `Lit and Found Prod` and `Lit and Found Dev`, and the raw Apple and Google keys
-  in `Secrets`.
 - [ ] `AGENTS.md:114` and `docs/mobile-release.md:382` describe over-the-air updates, but
   `expo-updates` is not installed and the standard does not use them yet. Remove the mentions.
 - [ ] A bare `pnpm expo run:ios` (`docs/mobile-release.md:340`) builds the production id with no
