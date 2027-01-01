@@ -16,10 +16,6 @@ was checked. Delete an item in the same commit that finishes it.
   that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
   pattern". Checked 2026-12-28.
-- [ ] The repo differs from `~/repos/CLAUDE.md`: no `scripts/gate.mjs` or `gate.sh` (the checks run in
-  `.github/workflows/ci.yml`), no `check` script, no `.mise.toml` or `gitleaks`, no
-  `.github/settings/` rulesets, `main` is GitHub's default branch, `deploy.yml` has two jobs, and there is
-  no `GET /status` or `production-check.yml`. `/bring-in-line` does this. Checked 2027-01-01.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 
 ### Phone app pattern
@@ -150,13 +146,6 @@ both before starting: they change. Each item below was checked against the files
 - [ ] Optional: a places provider with opening hours (date night skips a closed treat), a postcard
   service such as Lob for mailed claim codes, paid CDN purging of the map files, and a narrower key
   than `map_files_key` for the map-files bucket (`0036_map_files.sql:69`).
-- [ ] Before the public or a store: publish Terms, a Privacy Policy and Community Guidelines (the app has
-  only short rules and a privacy note, `src/app/about.tsx`), have a Minnesota attorney read them once, and
-  register a DMCA agent for photo takedowns. Why: `docs/research-and-decisions.md`.
-- [ ] Gold: the rule is one solid gold button a screen and never a gold link (`docs/design.md`), but a planned
-  route shows Start and Plan route both solid (`RoutePlanner.tsx:148,245`), an open display shows
-  Directions and Post (`DisplayView.tsx:219`, `Comments.tsx:163`), and "Check hours" is a gold link
-  (`RoutePlanner.tsx:119`). Say whether to change the screens or the rule.
 - [ ] Google Search Console: add the site and check which page titles Google keeps; if the app's
   tab titles differ from the Worker's, the two should share one title builder.
 

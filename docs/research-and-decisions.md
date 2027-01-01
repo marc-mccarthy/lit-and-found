@@ -87,8 +87,6 @@ today's numbers.
   the app ready for it.
 - **Photo takedowns:** a registered DMCA agent gives safe harbor when someone says a photo is theirs.
 
-What is still missing before a store launch is in [TODO.md](../TODO.md).
-
 ## Costs at a busy peak
 
 An estimate for a December with 50,000 people: about 9 GB of new photos and 345 GB of picture traffic,
