@@ -23,9 +23,17 @@ test('deploySteps deploys DEV to its own Worker, which also answers the app run 
 });
 
 test('workerSecrets hands the Worker the place search key and refuses to deploy without it', () => {
-  assert.deepEqual(workerSecrets({ GEOAPIFY_KEY: 'k1', CLOUDFLARE_API_TOKEN: 'cf' }), { GEOAPIFY_KEY: 'k1' });
-  assert.throws(() => workerSecrets({}), /deploy needs GEOAPIFY_KEY/);
-  assert.throws(() => workerSecrets({ GEOAPIFY_KEY: '' }), /deploy needs GEOAPIFY_KEY/);
+  assert.deepEqual(workerSecrets('prod', { GEOAPIFY_KEY: 'k1', CLOUDFLARE_API_TOKEN: 'cf' }), { GEOAPIFY_KEY: 'k1' });
+  assert.throws(() => workerSecrets('prod', {}), { message: 'deploy needs GEOAPIFY_KEY' });
+  assert.throws(() => workerSecrets('prod', { GEOAPIFY_KEY: '' }), { message: 'deploy needs GEOAPIFY_KEY' });
+});
+
+test('workerSecrets hands only DEV the password its pages ask for, and refuses a DEV deploy without it', () => {
+  const env = { GEOAPIFY_KEY: 'k1', DEV_DOMAIN_PASSWORD: 'open sesame' };
+  assert.deepEqual(workerSecrets('dev', env), { GEOAPIFY_KEY: 'k1', DEV_DOMAIN_PASSWORD: 'open sesame' });
+  assert.deepEqual(workerSecrets('prod', env), { GEOAPIFY_KEY: 'k1' });
+  assert.throws(() => workerSecrets('dev', { GEOAPIFY_KEY: 'k1' }), { message: 'deploy needs DEV_DOMAIN_PASSWORD' });
+  assert.throws(() => workerSecrets('dev', {}), { message: 'deploy needs GEOAPIFY_KEY and DEV_DOMAIN_PASSWORD' });
 });
 
 test('deploySteps refuses to deploy without the public database settings', () => {
@@ -74,6 +82,7 @@ test('stepEnv keeps every secret away from install, build and check, and gives w
     SUPABASE_ACCESS_TOKEN: 'sb',
     SUPABASE_DB_URL: 'db',
     GEOAPIFY_KEY: 'geo',
+    DEV_DOMAIN_PASSWORD: 'pw',
   };
   assert.deepEqual(stepEnv(env, false), { PATH: '/bin', EXPO_PUBLIC_SUPABASE_URL: 'u' });
   assert.deepEqual(stepEnv(env, true), { PATH: '/bin', EXPO_PUBLIC_SUPABASE_URL: 'u', CLOUDFLARE_API_TOKEN: 'cf', CLOUDFLARE_ACCOUNT_ID: 'acct' });

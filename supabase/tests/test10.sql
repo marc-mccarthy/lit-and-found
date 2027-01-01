@@ -3,13 +3,13 @@ set search_path = public, extensions;
 
 -- About 0.5, 1.6, 4 and 30 miles east of (-93.20, 44.97); 1 degree of longitude here is about 49 miles.
 insert into displays (slug, confirmed_year, title, location, address, city, created_by, status, last_lit_at, last_dark_at) values
-  ('near-half', extract(year from now()), 'Half Mile Lights', st_point(-93.19, 44.97, 4326)::geography, '1 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', null, null),
-  ('near-lit', extract(year from now()), 'Lit Mile Lights', st_point(-93.1675, 44.97, 4326)::geography, '2 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', now() - interval '1 hour', null),
-  ('near-dark', extract(year from now()), 'Dark Lights', st_point(-93.1185, 44.97, 4326)::geography, '3 Near St', 'St Paul', '99999999-9999-9999-9999-999999999999', 'live', now() - interval '3 hours', now() - interval '1 hour'),
-  ('near-far', extract(year from now()), 'Far Lights', st_point(-92.59, 44.97, 4326)::geography, '4 Near St', 'Hudson', '99999999-9999-9999-9999-999999999999', 'live', now(), null),
-  ('near-pending', extract(year from now()), 'Pending Lights', st_point(-93.195, 44.97, 4326)::geography, '5 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'pending', now(), null),
-  ('near-old', extract(year from now()) - 2, 'Old Lights', st_point(-93.196, 44.97, 4326)::geography, '6 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', now(), null),
-  ('near-stale-lit', extract(year from now()) - 1, 'Last Year Lights', st_point(-93.198, 44.97, 4326)::geography, '7 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', now() - interval '13 hours', null);
+  ('near-half', season_year(), 'Half Mile Lights', st_point(-93.19, 44.97, 4326)::geography, '1 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', null, null),
+  ('near-lit', season_year(), 'Lit Mile Lights', st_point(-93.1675, 44.97, 4326)::geography, '2 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', now() - interval '1 hour', null),
+  ('near-dark', season_year(), 'Dark Lights', st_point(-93.1185, 44.97, 4326)::geography, '3 Near St', 'St Paul', '99999999-9999-9999-9999-999999999999', 'live', now() - interval '3 hours', now() - interval '1 hour'),
+  ('near-far', season_year(), 'Far Lights', st_point(-92.59, 44.97, 4326)::geography, '4 Near St', 'Hudson', '99999999-9999-9999-9999-999999999999', 'live', now(), null),
+  ('near-pending', season_year(), 'Pending Lights', st_point(-93.195, 44.97, 4326)::geography, '5 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'pending', now(), null),
+  ('near-old', season_year() - 2, 'Old Lights', st_point(-93.196, 44.97, 4326)::geography, '6 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', now(), null),
+  ('near-stale-lit', season_year() - 1, 'Last Year Lights', st_point(-93.198, 44.97, 4326)::geography, '7 Near St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', now() - interval '13 hours', null);
 insert into photos (display_id, user_id, path_full, path_thumb, moderation)
   select id, created_by, 'near/full.jpg', 'near/thumb.jpg', 'approved' from displays where slug = 'near-lit';
 update displays set cover_photo_id = (select id from photos where path_full = 'near/full.jpg') where slug = 'near-lit';

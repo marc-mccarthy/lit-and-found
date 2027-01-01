@@ -54,7 +54,7 @@ test('the backup workflow checks the room before it uploads anything', () => {
   assert.ok(room > 0);
   assert.ok(room < workflow.indexOf('node scripts/backup.mjs backup.tar.gz'));
   assert.ok(room < workflow.indexOf('node scripts/backup-photos.mjs'));
-  assert.match(workflow, /^ +run: op run --env-file=app\.prod\.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts\/backup-room\.mjs$/m);
+  assert.match(workflow, /^ +run: op run --env-file=app\.prod\.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY -u DEV_DOMAIN_PASSWORD node scripts\/backup-room\.mjs$/m);
 });
 
 test('run as a command, it says how much the bucket holds, and fails over the limit or without the settings', () => {

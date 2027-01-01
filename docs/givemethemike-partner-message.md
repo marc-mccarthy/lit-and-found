@@ -1,6 +1,6 @@
 # GiveMeTheMike partner message
 
-Created: 2026-12-09 · Last updated: 2026-12-09
+Created: 2026-12-09 · Last updated: 2026-12-31
 
 A template for the owner to send to Mike at GiveMeTheMike.com once Lit & Found works well on the
 web, iPhone and Android. Fill in the bracketed parts and send it.
@@ -16,9 +16,7 @@ for Minnesota families. It's on the web, iPhone and Android.
 
 Your Minnesota Holiday Lights Guide is the best list of displays in the state, and we used it to
 start our map. Every place we took from it says "From GiveMeTheMike's Minnesota Holiday Lights
-Guide" and links back to your site. We only show places that already promote themselves in
-public: businesses, churches, cities, nonprofits, and homes with their own Facebook page or
-website. Private homes without their own page stay off the public map.
+Guide" and links back to your site.
 
 Lit & Found adds a few things to your guide:
 

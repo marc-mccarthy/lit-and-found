@@ -1,6 +1,6 @@
 # Mobile release
 
-Created: 2026-12-11 · Last updated: 2026-12-11
+Created: 2026-12-11 · Last updated: 2026-12-30
 
 A step-by-step setup for publishing Lit & Found, and every later app from the same LLC, to Android phones, iPhones, Google Play and the App Store. Checked against the Expo, Apple and Google docs on 2026-12-11. Where a screen label might differ slightly on the website, the step names the page to open.
 
@@ -106,7 +106,11 @@ Then get the **D-U-N-S number** (free; never pay a third-party site for it):
 2. If it is listed, note the 9-digit number.
 3. If not, submit the request on the same page. Dun & Bradstreet may phone or email you; keep the LLC's formation papers handy. Expect a few days to two weeks.
 
-Save the number in 1Password (Phase 4) as soon as you have it.
+The number is saved in 1Password (Phase 4). To read it:
+
+```sh
+op read "op://McCarthy Labs LLC/McCarthy Labs LLC/Tax and IDs/D-U-N-S number"
+```
 
 ---
 
@@ -177,23 +181,25 @@ This lets Expo upload Android builds to Play.
 
 One **company vault** for things every app shares, and one **vault per app** for that app's own secrets. Nothing from either goes in a repository.
 
-Create the company vault (pick your own name):
+The company vault exists, made 2026-12-13:
 
 ```sh
-op vault create "McCarthy Labs Stores"
+op vault get "McCarthy Labs LLC"
 ```
 
 Items to keep in the company vault:
 
 | Item | What to store |
 |---|---|
-| `Company identity` | Legal name, address, D-U-N-S number, website, work email |
+| `McCarthy Labs LLC` (exists) | Legal name, address, EIN, D-U-N-S number, website, work email |
 | `Apple Developer` | Account Holder Apple Account login, Team ID (shown in the developer account under Membership) |
-| `App Store Connect API key` | The `.p8` file as an attachment, Key ID, Issuer ID |
-| `Apple push key` | The `.p8` file as an attachment, Key ID |
+| `App Store Connect API key` | Key ID, Issuer ID |
+| `Apple push key` | Key ID |
 | `Google Play Console` | Login, developer account id |
-| `Google Play service account` | The `.json` file as an attachment, the service account email |
-| `Expo` | Your Expo login, and the robot token (Phase 5.3) |
+| `Google Play service account` | The service account email |
+| `Expo` | Your Expo login |
+
+The raw key files (the two `.p8` files and the `.json` file) are kept as documents in the `Secrets` vault. The Expo robot token (Phase 5.3) goes in each app's own items as `EXPO_TOKEN`.
 
 Each app's vault (for example `Lit and Found`) keeps that app's own secrets, plus a backup of its Android upload key (Phase 6.4) and its Firebase push key (Phase 6.5).
 
@@ -218,12 +224,12 @@ The first app's setup (Phase 6.3) uploads them through `eas credentials`. After 
 
 1. Open https://expo.dev/accounts/mccarthy-labs/settings/access-tokens
 2. Under **Robot users**, add a robot named `ci` with the **Developer** role, then create a token for it.
-3. Copy the token into the `Expo` item in 1Password as `robot token`.
+3. Copy the token into the app's two 1Password items, for example `Lit and Found Prod` and `Lit and Found Dev`, as the field `EXPO_TOKEN`.
 
 To run any Expo command with it instead of your login:
 
 ```sh
-op run --env-file=<(echo 'EXPO_TOKEN=op://McCarthy Labs Stores/Expo/robot token') -- pnpm dlx eas-cli@latest whoami
+op run --env-file=<(echo 'EXPO_TOKEN=op://Lit and Found/Lit and Found Prod/EXPO_TOKEN') -- pnpm dlx eas-cli@latest whoami
 ```
 
 For Expo Workflows started from GitHub, install the Expo GitHub app from the project's **GitHub** settings page; Expo adds its own robot for those runs.

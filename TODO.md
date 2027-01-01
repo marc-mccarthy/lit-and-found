@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-29
+Created: 2026-12-18 · Last updated: 2026-12-31
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -45,12 +45,8 @@ both before starting: they change. Each item below was checked against the files
   `deploy.yml`: `develop` builds dev, `main` builds prod and submits it to TestFlight and the Play
   internal track. `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only;
   the standard keeps the deploy in `deploy.yml`.
-- [ ] `EXPO_TOKEN` is planned in a vault named `McCarthy Labs Stores`
-  (`docs/mobile-release.md:183,226`), which this repo's CI token cannot read. The standard puts
-  `EXPO_TOKEN` in `Lit and Found Prod` and `Lit and Found Dev`, and the raw Apple and Google keys
-  in `Secrets`.
-- [ ] `AGENTS.md:114` and `docs/mobile-release.md:382` describe over-the-air updates, but
-  `expo-updates` is not installed and the standard does not use them yet. Remove the mentions.
+- [ ] The standard ships a JavaScript change with `eas update`, as `docs/mobile-release.md:388` plans,
+  but `expo-updates` is not in `package.json`. Needs the owner's OK to install it.
 - [ ] A bare `pnpm expo run:ios` (`docs/mobile-release.md:340`) builds the production id with no
   backend check, because an unset `APP_VARIANT` is treated as the web build
   (`app.config.ts:13,30`). The `local:ios` and `local:android` scripts fix the command; the docs
@@ -86,8 +82,8 @@ both before starting: they change. Each item below was checked against the files
 - [ ] iPhone: `Share.share({ title, message: url, url })` (`src/lib/display.ts:58`) may show the
   link twice in some share targets. Checked: the code; the effect needs an iPhone.
 - [ ] A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`
-  returns `SITE` for every variant). DEV's site is behind Access, so per-variant links help only
-  the owner. Checked: the code.
+  returns `SITE` for every variant). Checked: the
+  code.
 
 ### Alerts
 
@@ -98,8 +94,8 @@ both before starting: they change. Each item below was checked against the files
 - [ ] The refused card stays after allowing alerts in Settings until the switch is tapped again; a
   first "Don't allow" shows the settings card at once; a tap on an alert for the open page stacks
   a second copy. Not checked: needs a device.
-- [ ] `Alerts.tsx` has no unit tests, and `app.json` sets no Android notification icon for
-  `expo-notifications`. Checked: no test file; no `icon` in the plugin entry.
+- [ ] `app.json` sets no Android notification icon for `expo-notifications`. Checked: no `icon` in the
+  plugin entry.
 
 ### Database and data
 
@@ -115,18 +111,15 @@ both before starting: they change. Each item below was checked against the files
   `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
   `bash scripts/load-streets.sh <database URL>`. Public data, fine on PROD; owner's OK first for
   PROD. Checked: `count(*)` is 0 on both.
-- [ ] Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in
-  bulk, which alerts every registered follower once; unschedule `send-pushes` while seeding.
-  Checked: DEV has 0 tours. PROD has 0 demo rows, as it must. DEV "My house" posts made between
-  `0024` and `0029` still name their poster (DEV demo data only).
-- [ ] Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places") so the guide account is
-  named Lit & Found and guide places get nightly times. Owner's OK first for PROD. Not rechecked.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
 ## Owner checklist
 
 ### Accounts and paid services (before inviting the public)
 
+- [ ] PROD holds 10,000 demo displays at made-up addresses, and tonight's routes can send people to
+  them. City pages also count them as real (`city_page`, `0040_scale.sql`). Say when to take them off: `op run --env-file=app.prod.env -- node scripts/seed-demo.mjs --remove`.
+  Checked: `select count(*) from displays where is_demo`.
 - [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
   allows each visitor address 30 requests a minute. Two things are left:
   - Try place search in a phone app build; it has only been tried in a browser.

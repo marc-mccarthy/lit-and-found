@@ -49,6 +49,9 @@ const photoLink = (supabaseUrl, path) =>
 
 const ICON = { path: '/icon-512.png', size: 512, alt: `${SITE} app icon` };
 
+// Demo rows are made up, so their pages say so in a link preview and stay out of search results.
+const SAMPLE = { sample: true, description: 'Sample for testing the map. It is not a real display, so please do not visit.' };
+
 /** The path a row's page is filed under, whatever case or trailing slash the link was typed with. */
 function canonicalPath(page, row) {
   if (page.kind === 'display') return `/d/${encodeURIComponent(row.slug)}`;
@@ -78,6 +81,7 @@ export function headFor(page, row, { origin, supabaseUrl }) {
       title: `${row.title} · Holiday lights in ${where}`,
       description: clip(row.description || `Holiday lights in ${where}: photos, hours and whether they are lit tonight.`),
       ...shown,
+      ...(row.is_demo ? SAMPLE : {}),
     });
   }
   if (page.kind === 'city' && row) {
@@ -92,6 +96,7 @@ export function headFor(page, row, { origin, supabaseUrl }) {
     return pageHead(page, row, origin, {
       title: `${row.name} · a holiday lights tour`,
       description: `A ${row.travel === 'walk' ? 'walking' : 'driving'} tour of holiday lights with ${stops} stop${stops === 1 ? '' : 's'}.`,
+      ...(row.is_demo ? SAMPLE : {}),
     });
   }
   return { title: SITE, noindex: true };
@@ -101,7 +106,8 @@ export function headFor(page, row, { origin, supabaseUrl }) {
 export function headTags(head) {
   const title = head.title === SITE ? SITE : `${head.title} | ${SITE}`;
   const tags = [`<title>${escapeHtml(title)}</title>`];
-  if (head.noindex) return [...tags, '<meta name="robots" content="noindex" />'].join('');
+  if (head.noindex || head.sample) tags.push('<meta name="robots" content="noindex" />');
+  if (head.noindex) return tags.join('');
   const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
   return [
     ...tags,

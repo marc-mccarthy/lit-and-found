@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEV_REF, PROD_REF } from './projects.mjs';
-import { ACCOUNTS, PHOTO_POOL, SPACING_M, distanceM, generate, parseArgs, REMOVE_SQL, toSql } from './seed-demo.mjs';
+import { ACCOUNTS, PHOTO_POOL, SPACING_M, distanceM, generate, parseArgs, REAL_PLACES_SQL, REMOVE_SQL, seedTime, toSql } from './seed-demo.mjs';
 
 const NOW = Date.UTC(2026, 11, 9, 3, 0, 0);
 const HOUR = 3600e3;
@@ -194,18 +194,39 @@ test('removal recounts only the real displays demo accounts touched', () => {
   assert.ok(REMOVE_SQL.indexOf('insert into touched') < REMOVE_SQL.indexOf('delete from displays where is_demo'));
 });
 
-test('seeding refuses PROD and takes the database from SUPABASE_DB_URL', () => {
+test('PROD and DEV seeded in the same hour get the same rows', () => {
+  assert.equal(seedTime(Date.UTC(2026, 11, 31, 18, 0, 0)), Date.UTC(2026, 11, 31, 18));
+  assert.equal(seedTime(Date.UTC(2026, 11, 31, 18, 59, 59, 999)), Date.UTC(2026, 11, 31, 18));
+  assert.equal(seedTime(Date.UTC(2026, 11, 31, 19, 0, 0)), Date.UTC(2026, 11, 31, 19));
+  assert.match(REAL_PLACES_SQL, /where source is not null and status = 'live' order by source, source_id$/);
+  const other = real.map((d) => ({ ...d, id: d.id.replace(/^0{8}/, 'ffffffff') }));
+  const [a, b] = [real, other].map((places) => toSql(generate({ count: 500, now: NOW, real: places })));
+  assert.notEqual(a, b);
+  assert.equal(b.replaceAll('ffffffff-0000-4000-8000', '00000000-0000-4000-8000'), a);
+});
+
+test('seeding takes PROD, DEV or a local database, from SUPABASE_DB_URL or the first argument', () => {
   const url = (ref) => `postgresql://postgres.${ref}:pw@aws-1-us-east-2.pooler.supabase.com:5432/postgres`;
-  assert.throws(() => parseArgs([url(PROD_REF)]), /refusing PROD/);
-  assert.equal(parseArgs([url(DEV_REF), '--count', '10']).db, url(DEV_REF));
+  assert.deepEqual(parseArgs([url(PROD_REF)]), { count: 10000, remove: false, realAddresses: false, db: url(PROD_REF) });
+  assert.deepEqual(parseArgs([url(DEV_REF), '--count', '10']), { count: 10, remove: false, realAddresses: false, db: url(DEV_REF) });
+  for (const ref of [PROD_REF, DEV_REF])
+    assert.throws(() => parseArgs([url(ref), '--real-addresses']), /^Error: --real-addresses is only for a local database$/);
+  assert.equal(parseArgs(['glowsota_test', '--real-addresses']).realAddresses, true);
   const saved = process.env.SUPABASE_DB_URL;
   try {
     process.env.SUPABASE_DB_URL = url(PROD_REF);
-    assert.throws(() => parseArgs(['--remove']), /refusing PROD/);
+    assert.deepEqual(parseArgs(['--remove']), { count: 10000, remove: true, realAddresses: false, db: url(PROD_REF) });
     process.env.SUPABASE_DB_URL = 'glowsota_test';
     assert.equal(parseArgs([]).db, 'glowsota_test');
   } finally {
     if (saved === undefined) delete process.env.SUPABASE_DB_URL;
     else process.env.SUPABASE_DB_URL = saved;
   }
+});
+
+test('a count outside 1 to 100,000 and a second database are refused', () => {
+  for (const count of [1, 100000]) assert.equal(parseArgs(['glowsota_test', '--count', String(count)]).count, count);
+  for (const count of ['0', '-5', '1.5', '100001', 'many'])
+    assert.throws(() => parseArgs(['glowsota_test', '--count', count]), /^Error: --count must be a whole number from 1 to 100000$/);
+  assert.throws(() => parseArgs(['one', 'two']), /^Error: usage: node scripts\/seed-demo\.mjs \[<database URL>\] \[--count N\] \[--real-addresses\] \[--remove\]$/);
 });
