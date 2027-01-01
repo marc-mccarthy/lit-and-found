@@ -1,6 +1,6 @@
 # Mobile release
 
-Created: 2026-12-11 · Last updated: 2026-12-30
+Created: 2026-12-11 · Last updated: 2027-01-01
 
 A step-by-step setup for publishing Lit & Found, and every later app from the same LLC, to Android phones, iPhones, Google Play and the App Store. Checked against the Expo, Apple and Google docs on 2026-12-11. Where a screen label might differ slightly on the website, the step names the page to open.
 
@@ -11,7 +11,7 @@ Placeholders used below. Replace them with your own values:
 | Placeholder | Meaning | Example |
 |---|---|---|
 | `<LLC>` | The LLC's exact legal name, as registered with the state | `McCarthy Labs LLC` |
-| `<domain>` | The LLC's own website domain | `mccarthylabs.com` |
+| `<domain>` | The LLC's own website domain | `mccorlabs.com` |
 | `<app>` | One app's short name (lowercase, dashes) | `lit-and-found` |
 
 The Expo organization is set: `mccarthy-labs` (https://expo.dev/accounts/mccarthy-labs). Lit & Found's project is `@mccarthy-labs/lit-and-found`.
@@ -71,7 +71,7 @@ What each **app** gets on its own:
 
 ## Phase 0. This Mac (done)
 
-Xcode 27.2 is switched on and Java is found. To check again later:
+Xcode 27.3 is switched on and Java is found. To check again later:
 
 ```sh
 xcodebuild -version && java -version
@@ -342,12 +342,14 @@ pnpm dlx eas-cli@latest build:resign
 
 ### Simulators on this Mac
 
+Always set `APP_VARIANT`: without it the build gets the production id and no check of its backend.
+
 ```sh
-pnpm expo run:ios
+APP_VARIANT=development op run --env-file=app.dev.env -- pnpm exec expo run:ios
 ```
 
 ```sh
-pnpm expo run:android
+APP_VARIANT=development op run --env-file=app.dev.env -- pnpm exec expo run:android
 ```
 
 ---
@@ -385,7 +387,7 @@ Both reviews usually take one to three days for a first app.
 
 ## Phase 10. Automate releases (once per app)
 
-Write the release workflow. On a push to `main` it fingerprints the native code; if it changed, it builds and submits both apps, and if not, it sends an over-the-air update to the installed apps:
+Write the release workflow. On a push to `main` it fingerprints the native code; if it changed, it builds and submits both apps, and if not, it sends an over-the-air update to the installed apps (this needs `expo-updates`, which is not installed yet):
 
 ```sh
 pnpm dlx eas-cli@latest workflow:create --template deploy
@@ -405,9 +407,9 @@ Lit & Found's web app keeps its own pipeline (GitHub Actions to Cloudflare); see
 
 Already done: this Mac (Phase 0), the Expo organization `mccarthy-labs` (Phase 5.1), the project `@mccarthy-labs/lit-and-found` (Phase 6.2), the three variant ids in `app.config.ts`, the build profiles in `eas.json`.
 
-1. Phase 1: D-U-N-S number, website and `<domain>` email for the LLC.
+1. Phase 1: a `<domain>` email for the LLC, if there is none yet. The website is live (https://mccorlabs.com).
 2. Phases 2 and 3: Apple and Google organization accounts, the Team API key, the push key, the Play service account key.
-3. Phase 4: the company vault in 1Password.
+3. Phase 4: the company vault holds only `McCarthy Labs LLC`; add the other items as you make each account.
 4. Phase 5.3: the robot token.
 5. Phase 6 in this repository: `eas credentials` for both platforms, then the Firebase project with `com.mccorlabs.litandfound`. Then push the app's public settings to Expo:
 

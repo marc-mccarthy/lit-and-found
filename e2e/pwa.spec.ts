@@ -13,7 +13,7 @@ test('the app can be installed: the page links a manifest whose icons load', asy
   unmocked = await mockBackend(page, { displays_in_bbox: [] });
   await page.goto('/');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json');
-  // DEV sits behind Cloudflare Access, which refuses a manifest request that carries no cookies.
+  // A site behind a sign-in refuses a manifest request that carries no credentials.
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('crossorigin', 'use-credentials');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0b1020');
   const manifest = await (await request.get('/manifest.json')).json();

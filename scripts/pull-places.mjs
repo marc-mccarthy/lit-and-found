@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Pulls GiveMeTheMike's public holiday lights map into data/givemethemike-2026.json:
 //   node scripts/pull-places.mjs [--from <dir with map.kml and viewer.html>]
-// Hand-set `public` choices in the existing file are kept, matched by source_id.
+// A place already in the file keeps its source_id and its hand-set `public` choice.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -65,16 +65,38 @@ export function isoDate(us) {
 
 const key = (name, address) => `${name.trim().toLowerCase()}|${address.trim().toLowerCase()}`;
 
-/** Joins the KML fields to the viewer's ids and points; `previous` keeps hand-set `public` choices. */
+const plain = (s) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const spot = (p) => p.address && `${plain(p.address)}|${plain(p.city)}`;
+// Surest first. Every id changes when the guide's map is loaded anew, and a display can be renamed.
+const SAME_PLACE = [(p) => p.source_id, (p) => `${plain(p.title)}|${plain(p.address)}|${plain(p.city)}`, spot];
+
+/** Each place's entry in `previous`, as a Map; every entry is used once. */
+function earlierEntries(places, previous) {
+  const left = new Set(previous);
+  const found = new Map();
+  for (const keyOf of SAME_PLACE) {
+    for (const p of places.filter((x) => !found.has(x) && keyOf(x))) {
+      const old = [...left].find((o) => keyOf(o) === keyOf(p));
+      if (!old) continue;
+      found.set(p, old);
+      left.delete(old);
+    }
+  }
+  return found;
+}
+
+/**
+ * Joins the KML fields to the viewer's ids and points. A place in `previous` keeps the source_id it has there, which
+ * is its row in the databases, and its hand-set `public` choice.
+ */
 export function buildPlaces(placemarks, features, previous = []) {
   const byKey = new Map(features.map((f) => [key(f.name, f.address), f]));
-  const kept = new Map(previous.map((p) => [p.source_id, p]));
-  return placemarks.map(({ name, fields: f }) => {
+  const places = placemarks.map(({ name, fields: f }) => {
     const feature = byKey.get(key(name, f.Address ?? ''));
     if (!feature) throw new Error(`no map point for "${name}"`);
     const website = f.Website || null;
     const lights = Number.parseFloat(f['Number of Lights']);
-    const place = {
+    return {
       source_id: feature.id,
       title: name,
       address: f.Address || null,
@@ -95,13 +117,14 @@ export function buildPlaces(placemarks, features, previous = []) {
       public: Boolean(website),
       public_why: website ? 'website' : null,
     };
-    const old = kept.get(place.source_id);
-    if (old && old.public_why !== 'website') {
-      place.public = old.public;
-      place.public_why = old.public_why;
-      if (old.public_url) place.public_url = old.public_url;
-    }
-    return place;
+  });
+  const earlier = earlierEntries(places, previous);
+  return places.map((place) => {
+    const old = earlier.get(place);
+    if (!old) return place;
+    const kept = { ...place, source_id: old.source_id };
+    if (old.public_why === 'website') return kept;
+    return { ...kept, public: old.public, public_why: old.public_why, ...(old.public_url && { public_url: old.public_url }) };
   });
 }
 
