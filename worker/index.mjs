@@ -1,6 +1,7 @@
 // The site's Worker. Files in dist are served before it runs, except `/` (wrangler.jsonc); every other path reaches
 // it: the app page (with a page's own head for the home, display, city and tour links), /sitemap.xml, /robots.txt
 // and the place search under /api/places/ (places.mjs).
+import { gate } from './gate.mjs';
 import { headFor, headTags, pageFor, robotsTxt, sitemapXml, withHead } from './meta.mjs';
 import { places, searchUrl, treatsUrl } from './places.mjs';
 
@@ -88,10 +89,13 @@ async function sitemap(env, url) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/sitemap.xml') return sitemap(env, url);
-    if (url.pathname === '/robots.txt') return new Response(robotsTxt(siteOrigin(env, url)), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     if (url.pathname === '/api/places/search') return places(request, env, siteOrigin(env, url), searchUrl);
     if (url.pathname === '/api/places/treats') return places(request, env, siteOrigin(env, url), treatsUrl);
+    // The phone apps ask the place search with no password, so it sits before DEV's gate; it has its own limit.
+    const refused = await gate(request, env);
+    if (refused) return refused;
+    if (url.pathname === '/sitemap.xml') return sitemap(env, url);
+    if (url.pathname === '/robots.txt') return new Response(robotsTxt(siteOrigin(env, url)), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     // A missing file (a stale bundle name) is a 404, not the app page.
     if (/\.[a-z0-9]+$/i.test(url.pathname.split('/').pop())) return new Response('Not found', { status: 404 });
     return appPage(request, env, url, ctx);

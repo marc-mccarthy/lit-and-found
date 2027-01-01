@@ -76,7 +76,7 @@ jobs:
         if: inputs.ref == ''
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u SUPABASE_DB_URL -u GEOAPIFY_KEY sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
+        run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u SUPABASE_DB_URL -u GEOAPIFY_KEY -u DEV_DOMAIN_PASSWORD sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
 
       # Not `pnpm run`: it would install every package here with the token set. deploy.mjs installs
       # in a clean copy and keeps secrets from everything but wrangler.
@@ -85,33 +85,9 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN node scripts/deploy.mjs $TARGET
 
+      # The checked-out commit of a redeploy may be older than this check, so only a normal deploy runs it.
       - name: Check the live site
-        run: |
-          set -euo pipefail
-          if [ "$TARGET" = prod ]; then site=https://lit-and-found.mccorlabs.com; else site=https://dev.lit-and-found.mccorlabs.com; fi
-          code=000
-          for i in $(seq 1 30); do
-            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/" || echo 000)
-            if [ "$code" = 200 ]; then break; fi
-            sleep 10
-          done
-          test "$code" = 200 || { echo "::error::$site/ returned $code" >&2; exit 1; }
-          curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
-          {
-            echo "### Deployed $TARGET"
-            echo "- Commit: \`$(git rev-parse --short HEAD)\`"
-            echo "- Site: $site"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Check the place search
         if: inputs.ref == ''
-        run: |
-          set -euo pipefail
-          if [ "$TARGET" = prod ]; then site=https://lit-and-found.mccorlabs.com; else site=https://dev.lit-and-found.mccorlabs.com; fi
-          # A new Worker version takes a few seconds to reach every Cloudflare location.
-          for i in $(seq 1 12); do
-            if curl -fsS --max-time 20 "$site/api/places/search?text=Edina" | grep -q '"features"'; then exit 0; fi
-            sleep 10
-          done
-          echo "::error::$site/api/places/search did not answer with places" >&2
-          exit 1
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: op run --env-file=app.$TARGET.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u SUPABASE_ACCESS_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u GEOAPIFY_KEY node scripts/smoke.mjs $TARGET

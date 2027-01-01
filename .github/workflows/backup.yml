@@ -39,7 +39,7 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: |
           mkdir -p backup
-          op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u GEOAPIFY_KEY sh -c '
+          op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u GEOAPIFY_KEY -u DEV_DOMAIN_PASSWORD sh -c '
             supabase db dump --remote="$SUPABASE_PROJECT_REF" -f backup/schema.sql &&
             supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -f backup/data.sql \
               -x auth.sessions,auth.refresh_tokens,auth.one_time_tokens,auth.flow_state,auth.mfa_challenges,cron.job_run_details &&
@@ -50,14 +50,14 @@ jobs:
       - name: Stop before any upload when the bucket holds more than 8 GB
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts/backup-room.mjs
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY -u DEV_DOMAIN_PASSWORD node scripts/backup-room.mjs
 
       - name: Store it and delete all but the newest three and the weekly copy
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY node scripts/backup.mjs backup.tar.gz
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_ACCESS_TOKEN -u SUPABASE_DB_URL -u GEOAPIFY_KEY -u DEV_DOMAIN_PASSWORD node scripts/backup.mjs backup.tar.gz
 
       - name: Copy new and changed photo files and remove those deleted 30 days ago
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u EXPO_PUBLIC_SUPABASE_KEY -u EXPO_PUBLIC_CONTACT_EMAIL -u EXPO_PUBLIC_TURNSTILE_SITE_KEY -u EXPO_PUBLIC_ROOT_DOMAIN -u EXPO_PUBLIC_GEOCODER_URL -u GEOAPIFY_KEY -u WORKER_NAME node scripts/backup-photos.mjs
+        run: op run --env-file=app.prod.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u SUPABASE_DB_URL -u EXPO_PUBLIC_SUPABASE_KEY -u EXPO_PUBLIC_CONTACT_EMAIL -u EXPO_PUBLIC_TURNSTILE_SITE_KEY -u EXPO_PUBLIC_ROOT_DOMAIN -u EXPO_PUBLIC_GEOCODER_URL -u GEOAPIFY_KEY -u WORKER_NAME -u DEV_DOMAIN_PASSWORD node scripts/backup-photos.mjs

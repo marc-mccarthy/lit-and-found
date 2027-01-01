@@ -135,7 +135,10 @@ test('other app paths get the plain page with no database call; missing files ar
   assert.match(await (await get('/', env({ SUPABASE_URL: '' }))).text(), /og:title/, 'the home page needs no database');
   assert.equal(await (await get('/d/x', env({ SUPABASE_URL: '' }))).text(), SHELL);
   assert.equal(calls.length, 0);
-  assert.equal((await get('/_expo/static/js/web/old-123.js')).status, 404);
+  const stale = await get('/_expo/static/js/web/old-123.js');
+  assert.equal(stale.status, 404);
+  assert.equal(await stale.text(), 'Not found');
+  assert.match(await (await get('/v1.2-beta')).text(), /^<!doctype html>/, 'a dot before the end is not a file name');
 });
 
 test('a path the app does not have answers 404, kept out of search results, with the app page that says so', async () => {
@@ -159,7 +162,9 @@ test('the sitemap lists the home page, city pages and displays; robots.txt point
   assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [
     `${ORIGIN}/`, `${ORIGIN}/mn/st-paul`, `${ORIGIN}/d/candy-cane`, `${ORIGIN}/d/a%26b`,
   ]);
-  assert.match(await (await get('/robots.txt')).text(), /Sitemap: https:\/\/lights.example\/sitemap.xml/);
+  const robots = await get('/robots.txt');
+  assert.equal(robots.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.match(await robots.text(), /Sitemap: https:\/\/lights.example\/sitemap.xml/);
 });
 
 test('the sitemap and robots.txt use SITE_ORIGIN, with or without a trailing slash', async () => {
@@ -209,7 +214,7 @@ test('the home page gets a description and preview, and wrangler sends `/` to th
   assert.match(html, /<meta name="description" content="A night map of Christmas and holiday lights/);
   assert.match(html, /<link rel="canonical" href="https:\/\/lights.example\/" \/>/);
   const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-  assert.match(config, /"run_worker_first": \["\/"\]/);
+  assert.match(config, /"run_worker_first": \["\/", "\/index\.html"\]/);
 });
 
 test('the page file and the database call start together', async () => {
