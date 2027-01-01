@@ -45,8 +45,8 @@ both before starting: they change. Each item below was checked against the files
   `deploy.yml`: `develop` builds dev, `main` builds prod and submits it to TestFlight and the Play
   internal track. `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only;
   the standard keeps the deploy in `deploy.yml`.
-- [ ] `AGENTS.md:114` and `docs/mobile-release.md:382` describe over-the-air updates, but
-  `expo-updates` is not installed and the standard does not use them yet. Remove the mentions.
+- [ ] The standard ships a JavaScript change with `eas update`, as `docs/mobile-release.md:388` plans,
+  but `expo-updates` is not in `package.json`. Needs the owner's OK to install it.
 - [ ] A bare `pnpm expo run:ios` (`docs/mobile-release.md:340`) builds the production id with no
   backend check, because an unset `APP_VARIANT` is treated as the web build
   (`app.config.ts:13,30`). The `local:ios` and `local:android` scripts fix the command; the docs
@@ -94,8 +94,8 @@ both before starting: they change. Each item below was checked against the files
 - [ ] The refused card stays after allowing alerts in Settings until the switch is tapped again; a
   first "Don't allow" shows the settings card at once; a tap on an alert for the open page stacks
   a second copy. Not checked: needs a device.
-- [ ] `Alerts.tsx` has no unit tests, and `app.json` sets no Android notification icon for
-  `expo-notifications`. Checked: no test file; no `icon` in the plugin entry.
+- [ ] `app.json` sets no Android notification icon for `expo-notifications`. Checked: no `icon` in the
+  plugin entry.
 
 ### Database and data
 
