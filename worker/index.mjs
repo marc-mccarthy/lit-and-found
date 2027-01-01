@@ -96,6 +96,7 @@ export default {
     if (refused) return refused;
     if (url.pathname === '/sitemap.xml') return sitemap(env, url);
     if (url.pathname === '/robots.txt') return new Response(robotsTxt(siteOrigin(env, url)), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    if (url.pathname === '/index.html') return Response.redirect(new URL('/', url), 307);
     // A missing file (a stale bundle name) is a 404, not the app page.
     if (/\.[a-z0-9]+$/i.test(url.pathname.split('/').pop())) return new Response('Not found', { status: 404 });
     return appPage(request, env, url, ctx);

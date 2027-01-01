@@ -58,7 +58,9 @@ test('the Worker asks before the page, the sitemap, robots.txt and a missing fil
     assert.equal((await get('/api/places/treats?lng=-93.2&lat=44.9')).status, 200);
     assert.equal((await get('/about', { Authorization: basic('dev', 'open sesame') })).status, 200);
     assert.equal((await get('/robots.txt', { Authorization: basic('dev', 'open sesame') })).status, 200);
-    assert.equal((await get('/index.html', { Authorization: basic('dev', 'open sesame') })).status, 404);
+    const index = await get('/index.html', { Authorization: basic('dev', 'open sesame') });
+    assert.equal(index.status, 307);
+    assert.equal(index.headers.get('location'), `${SITE}/`);
   } finally {
     globalThis.fetch = realFetch;
   }
