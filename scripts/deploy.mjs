@@ -23,10 +23,15 @@ function workerVars(target, env) {
   return [...Object.entries(db).flatMap(([key, value]) => ['--var', `${key}:${value}`]), '--var', `SITE_ORIGIN:https://${siteHost(target, root)}`, ...local];
 }
 
-/** What the Worker keeps secret: the place search key, which the site and the apps never carry. */
-export function workerSecrets(env = process.env) {
-  if (!env.GEOAPIFY_KEY) throw new Error('deploy needs GEOAPIFY_KEY');
-  return { GEOAPIFY_KEY: env.GEOAPIFY_KEY };
+/**
+ * What the Worker keeps secret: the place search key, which the site and the apps never carry, and on DEV alone the
+ * password its pages ask for (worker/gate.mjs). PROD is never handed one, so it never asks.
+ */
+export function workerSecrets(target, env = process.env) {
+  const names = target === 'dev' ? ['GEOAPIFY_KEY', 'DEV_DOMAIN_PASSWORD'] : ['GEOAPIFY_KEY'];
+  const absent = names.filter((name) => !env[name]);
+  if (absent.length) throw new Error(`deploy needs ${absent.join(' and ')}`);
+  return Object.fromEntries(names.map((name) => [name, env[name]]));
 }
 
 export function deploySteps(target, env = process.env, secretsFile = SECRETS_FILE) {
@@ -39,7 +44,7 @@ export function deploySteps(target, env = process.env, secretsFile = SECRETS_FIL
   ];
 }
 
-const SECRETS = ['OP_SERVICE_ACCOUNT_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_URL', 'GEOAPIFY_KEY'];
+const SECRETS = ['OP_SERVICE_ACCOUNT_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_URL', 'GEOAPIFY_KEY', 'DEV_DOMAIN_PASSWORD'];
 const CLOUDFLARE = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
 
 // Install scripts and the build run third-party code, so only wrangler gets the Cloudflare token.
@@ -66,7 +71,7 @@ function cleanCopy() {
 
 if (import.meta.main) {
   const steps = deploySteps(process.argv[2]);
-  const secrets = workerSecrets();
+  const secrets = workerSecrets(process.argv[2]);
   const dir = cleanCopy();
   try {
     console.log(`deploy: ${process.argv[2]} from ${execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim()}`);

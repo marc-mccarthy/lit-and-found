@@ -4,7 +4,7 @@ set search_path = public, extensions;
 -- The display panel's Save button: display_detail says whether the person viewing saved it.
 insert into auth.users (id) values ('d1111111-1111-1111-1111-111111111111'), ('d2222222-2222-2222-2222-222222222222');
 insert into displays (slug, confirmed_year, title, location, address, city, created_by, status) values
-  ('panel-a', extract(year from now()), 'Panel Lights', st_point(-93.60, 45.30, 4326)::geography, '1 Panel St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live');
+  ('panel-a', season_year(), 'Panel Lights', st_point(-93.60, 45.30, 4326)::geography, '1 Panel St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live');
 
 set role authenticated;
 set test.uid = 'd1111111-1111-1111-1111-111111111111';
