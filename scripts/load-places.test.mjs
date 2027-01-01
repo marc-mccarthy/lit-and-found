@@ -70,17 +70,23 @@ test('the committed guide file is whole and every place is a valid display', () 
   }
 });
 
-test('PROD gets only public-facing places; DEV and local get every place', () => {
-  const prod = selectPlaces(places, 'prod');
-  const publicIds = new Set(places.filter((p) => p.public).map((p) => p.source_id));
-  assert.equal(prod.length, publicIds.size);
-  assert.ok(prod.every((d) => publicIds.has(d.source_id)));
-  assert.equal(selectPlaces(places, 'dev').length, 235);
-  assert.equal(selectPlaces(places, 'local').length, 235);
+test('every place loads, private homes included', () => {
+  assert.equal(places.filter((p) => !p.public).length, 119);
+  assert.deepEqual(selectPlaces(places).map((d) => d.source_id), places.map((p) => p.source_id));
+});
+
+test('a second place with the same name and city gets its guide id on the slug, and an invalid place is left out', () => {
+  const place = { ...places[0], title: 'Elm Lights', city: 'Anoka', state: 'MN' };
+  const rows = selectPlaces([
+    { ...place, source_id: 'AB1' },
+    { ...place, source_id: 'AB2', title: 'ab' },
+    { ...place, source_id: 'AB3' },
+  ]);
+  assert.deepEqual(rows.map((d) => [d.source_id, d.slug]), [['AB1', 'elm-lights-anoka'], ['AB3', 'elm-lights-anoka-ab3']]);
 });
 
 test('rows fit the displays table rules, with unique slugs', () => {
-  const rows = selectPlaces(places, 'dev');
+  const rows = selectPlaces(places);
   assert.equal(new Set(rows.map((d) => d.slug)).size, rows.length);
   for (const d of rows) {
     assert.ok(d.title.length >= 3 && d.title.length <= 80, d.title);
@@ -97,7 +103,7 @@ test('rows fit the displays table rules, with unique slugs', () => {
 });
 
 test('the SQL keeps removed displays removed and never touches demo or user rows', () => {
-  const sql = toSql(selectPlaces(places.slice(0, 3), 'dev'));
+  const sql = toSql(selectPlaces(places.slice(0, 3)));
   assert.match(sql, /on conflict \(source, source_id\) do update/);
   assert.doesNotMatch(sql.match(/do update\s+set ([^;]+);/)[1], /status|slug|created_by|owner_id/);
   assert.match(sql, /update displays set status = 'removed'[\s\S]+where source = 'givemethemike-2026'/);

@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-29
+Created: 2026-12-18 · Last updated: 2026-12-31
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -115,8 +115,6 @@ both before starting: they change. Each item below was checked against the files
   bulk, which alerts every registered follower once; unschedule `send-pushes` while seeding.
   Checked: DEV has 0 tours. PROD has 0 demo rows, as it must. DEV "My house" posts made between
   `0024` and `0029` still name their poster (DEV demo data only).
-- [ ] Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places") so the guide account is
-  named Lit & Found and guide places get nightly times. Owner's OK first for PROD. Not rechecked.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
 ## Owner checklist

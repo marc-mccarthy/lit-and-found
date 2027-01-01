@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Loads the guide's places (data/givemethemike-2026.json) as live displays:
 //   op run --env-file=app.<dev|prod>.env -- node scripts/load-places.mjs [<database URL>] [--file <json>]
-// PROD gets only public-facing places; DEV and local databases get every place. Safe to re-run:
-// rows are matched on (source, source_id), and a display a moderator removed stays removed.
+// Every database gets every place, private homes included. Safe to re-run: rows are matched on
+// (source, source_id), and a display a moderator removed stays removed.
 import { readFileSync } from 'node:fs';
 import { authDefaults, copy, psql, seasonYear } from './db.mjs';
 import { databaseUrl, targetOf } from './projects.mjs';
@@ -93,11 +93,10 @@ export function toDisplay(p) {
   };
 }
 
-/** The rows a target gets: PROD only public-facing places. */
-export function selectPlaces(places, target) {
+/** The places as displays rows, each with its own slug. */
+export function selectPlaces(places) {
   const seen = new Set();
   return places
-    .filter((p) => target !== 'prod' || p.public)
     .map(toDisplay)
     .filter(Boolean)
     .map((d) => {
@@ -137,7 +136,7 @@ export function toSql(rows) {
     `update displays d set lights_on = p.lights_on, lights_off = p.lights_off from places p
       where d.source = p.source and d.source_id = p.source_id and d.owner_id is null
         and (d.lights_on, d.lights_off) is distinct from (p.lights_on, p.lights_off);`,
-    // A place that left the guide or stopped being public goes off the map; a moderator's choice stays.
+    // A place that left the guide goes off the map; a moderator's choice stays.
     `update displays set status = 'removed', updated_at = now()
       where source = '${SOURCE}' and status = 'live' and source_id not in (select source_id from places);`,
     `select count(*) filter (where status = 'live') || ' live, ' || count(*) filter (where status <> 'live') || ' not live'
@@ -161,7 +160,7 @@ function parseArgs(argv) {
 function main() {
   const { db, file } = parseArgs(process.argv.slice(2));
   const target = targetOf(db);
-  const rows = selectPlaces(JSON.parse(readFileSync(file, 'utf8')), target);
+  const rows = selectPlaces(JSON.parse(readFileSync(file, 'utf8')));
   const out = psql(db, ['-At', '-f', '-'], toSql(rows));
   console.log(`Loaded ${rows.length} guide places into ${target.toUpperCase()}: ${out.trim()}.`);
 }
