@@ -111,16 +111,15 @@ both before starting: they change. Each item below was checked against the files
   `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
   `bash scripts/load-streets.sh <database URL>`. Public data, fine on PROD; owner's OK first for
   PROD. Checked: `count(*)` is 0 on both.
-- [ ] Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in
-  bulk, which alerts every registered follower once; unschedule `send-pushes` while seeding.
-  Checked: DEV has 0 tours. PROD has 0 demo rows, as it must. DEV "My house" posts made between
-  `0024` and `0029` still name their poster (DEV demo data only).
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
 ## Owner checklist
 
 ### Accounts and paid services (before inviting the public)
 
+- [ ] PROD holds 10,000 demo displays at made-up addresses, and tonight's routes can send people to
+  them. Say when to take them off: `op run --env-file=app.prod.env -- node scripts/seed-demo.mjs --remove`.
+  Checked: `select count(*) from displays where is_demo`.
 - [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
   allows each visitor address 30 requests a minute. Two things are left:
   - Try place search in a phone app build; it has only been tried in a browser.

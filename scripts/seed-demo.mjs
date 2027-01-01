@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Demo data for DEV and local databases, never PROD:
-//   op run --env-file=app.dev.env -- node scripts/seed-demo.mjs [<database URL>] [--count N] [--real-addresses] [--remove]
-// The same seed, count and database contents always give the same rows. Seeding replaces earlier demo data.
+// Demo data, marked is_demo, the same on PROD and DEV:
+//   op run --env-file=app.<dev|prod>.env -- node scripts/seed-demo.mjs [<database URL>] [--count N] [--real-addresses] [--remove]
+// The same seed, count, guide places and hour always give the same rows. Seeding replaces earlier demo data.
 // Demo accounts also star, comment, check in and add photos on the real guide places (scripts/load-places.mjs).
 import { authDefaults, copy, psql, rows, seasonYear } from './db.mjs';
 import * as C from './demo-content.mjs';
@@ -478,8 +478,15 @@ export function toSql(data) {
 
 // ---------------------------------------------------------------- command line
 
+// Guide places have a different id in each database; the guide's own id puts them in the same order in both.
+export const REAL_PLACES_SQL = `select id, 'ticketed' = any(tags) or coalesce(light_count, 0) >= 100000 from displays
+      where source is not null and status = 'live' order by source, source_id`;
+
+/** The time the rows count back from: the start of the hour, so PROD and DEV seeded in one hour get the same times. */
+export const seedTime = (ms) => Math.floor(ms / HOUR) * HOUR;
+
 export function parseArgs(argv) {
-  const opts = { count: 5000, remove: false, realAddresses: false };
+  const opts = { count: 10000, remove: false, realAddresses: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--remove') opts.remove = true;
@@ -492,7 +499,7 @@ export function parseArgs(argv) {
   if (!Number.isInteger(opts.count) || opts.count < 1 || opts.count > 100000)
     throw new Error('--count must be a whole number from 1 to 100000');
   const db = databaseUrl(rest[0]);
-  if (targetOf(db) === 'prod') throw new Error('refusing PROD: demo data goes only on DEV and local databases');
+  if (opts.realAddresses && targetOf(db) !== 'local') throw new Error('--real-addresses is only for a local database');
   return { ...opts, db };
 }
 
@@ -511,9 +518,8 @@ function main() {
       where not is_demo and status in ('pending', 'live')
     union all select st_x(location::geometry), st_y(location::geometry) from location_optouts
     order by 1, 2`).map(([lng, lat]) => ({ lng: Number(lng), lat: Number(lat) }));
-  const real = rows(db, `select id, 'ticketed' = any(tags) or coalesce(light_count, 0) >= 100000 from displays
-      where source is not null and status = 'live' order by id`).map(([id, show]) => ({ id, show: show === 't' }));
-  const data = generate({ count, now: Math.floor(Date.now() / 1000) * 1000, addresses, blocked, real });
+  const real = rows(db, REAL_PLACES_SQL).map(([id, show]) => ({ id, show: show === 't' }));
+  const data = generate({ count, now: seedTime(Date.now()), addresses, blocked, real });
   psql(db, ['-f', '-'], toSql(data));
   const onAddresses = data.displays.filter((d) => d.address_source === 'metrogis').length;
   console.log(`Seeded ${data.displays.length} demo displays from ${ACCOUNTS} demo accounts (${onAddresses} on real addresses), with activity on ${real.length} guide places.`);

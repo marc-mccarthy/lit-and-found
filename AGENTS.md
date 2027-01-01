@@ -1,6 +1,6 @@
 # Lit & Found
 
-Created: 2026-12-09 · Last updated: 2026-12-29
+Created: 2026-12-09 · Last updated: 2026-12-31
 
 ## Commands
 
@@ -30,14 +30,16 @@ pnpx eas-cli@latest <command>          # EAS; there is no global eas
   of a function the previous release calls: add the new one first and remove the old one a release
   later.
 - Always name the Supabase project (`--remote=<ref>` or an explicit database URL). The local link
-  points at DEV; never rely on it for PROD. PROD never gets demo or fake rows.
+  points at DEV; never rely on it for PROD.
 - `README.md` has one entry per feature under `## Features`, with its control names, rules and
   expected results. Add or change the entry with the feature.
 
 ## Owner decisions (settled; never re-ask)
 
 - Every display shows where it came from: imported from the guide (`displays.source`), demo data
-  (`is_demo`, DEV only), or posted by a user (neither).
+  (`is_demo`), or posted by a user (neither).
+- While PROD has no users but the owner, PROD and DEV hold the same guide places and the same demo
+  data (owner, 2026-12-31). `is_demo` tells fake from real; `seed-demo.mjs --remove` takes the fake off.
 - Partnering with GiveMeTheMike waits until DEV and PROD work well on all three platforms; the
   owner then sends `docs/givemethemike-partner-message.md`.
 - Platforms: web first; iPhone and Android store apps in about two weeks. Build every feature for
