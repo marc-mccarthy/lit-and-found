@@ -1,11 +1,12 @@
 # QA sweep
 
-Created: 2026-12-15 · Last updated: 2026-12-19
+Created: 2026-12-15 · Last updated: 2027-01-01
 
 Each slice of the app tested with the Playwright CLI against real DEV data, riskiest first. Decisions and what each
 pass found were logged in `docs/plans/app-build.md` (now in git history); what is still open is
 in `TODO.md`. Depth: none, broad (one walk-through of every screen), or deep (every rule and path
-of the slice, with fixes).
+of the slice, with fixes). Each row is as of its date: since then place search moved from Photon to
+Geoapify, and DEV asks for a password in place of Cloudflare Access.
 
 | Slice | Depth | Last tested | Bugs fixed (commit) | Not testable here and why |
 | --- | --- | --- | --- | --- |

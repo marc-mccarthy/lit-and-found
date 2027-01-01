@@ -1,20 +1,19 @@
 # Feature ideas
 
-Created: 2026-12-10 · Last updated: 2026-12-10
+Created: 2026-12-10 · Last updated: 2027-01-01
 
 Ideas for making a night out to see the lights go better for families, couples and anyone heading
-home past a lit neighborhood. None of them is in the build yet. What already works is in
-[README.md](../README.md); each idea below says which of those parts it builds on. Move an idea
-into [full-build-design.md](full-build-design.md) when you decide to build it, and delete it here.
+home past a lit neighborhood. None of them is fully built. What already works is in
+[README.md](../README.md); each idea below says which of those parts it builds on. When you decide to
+build one, write its plan in `docs/plans/` and delete it here.
 
 The ideas come from what people say online: Reddit threads, Facebook light-map groups, app store
 reviews of other light apps, news stories about famous light streets, kids' scavenger-hunt guides,
 and accessibility and sensory guides. Links are in [Sources](#sources).
 
-Moved into the design on 2026-12-10, to be built next: Tonight in one tap (with the weather
-nudge), drive mode, the kids' light hunt (with "That's my house!") and the date-night route. See
-[Night out](full-build-design.md#night-out-tonight-drive-mode-light-hunt-and-date-night) in the
-design doc. The rest stay here; their ranks below are from before the move.
+Four ideas from this list are built and in the README: Tonight in one tap (with the weather nudge),
+drive mode, the kids' light hunt (with "That's my house!") and the date-night route. The ranks below are
+from before they left the list.
 
 ## How they are ranked
 
@@ -53,14 +52,14 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
 - **Builds on:** Lit and dark check-ins, the season rules (dimmed pins, dropping after 2 seasons),
   owner hours, the owner's on and off switch, follows and stars. Displays already have season
   dates (`starts_on`, `ends_on`, `0010_places.sql`), shown on the display panel, but only the guide
-  import fills them and no list or route uses them.
+  import fills them. A route for tonight already skips a display that is out of season or off at that hour,
+  and the panel already says "seen 25 min ago".
 - **New:** Owners and posters can set the season dates. A "Done for the season" report that follows the
   same two-person rule as "It's dark". A "probably off" check in the lists and route queries. The
-  filter. The season-start question (an in-app prompt now, push in Part 4).
+  filter. The season-start question (an in-app prompt, or a phone alert).
 - **Size:** M.
 - **Privacy and safety:** Show "Done for the season" as a fact about the lights, never as a fact
   about the people (see Risks).
-- **Design doc home:** Data model; Product > Core user flows (Check in).
 
 ### 2. Who's coming
 
@@ -82,7 +81,6 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
 - **New:** The new tags, the "Who's coming" choice and its defaults.
 - **Size:** M.
 - **Privacy and safety:** The choice stays on the phone.
-- **Design doc home:** Data model (tags); Light tours and hot streets > Tour builder.
 
 ### 3. Busy now, and the best time to go
 
@@ -103,7 +101,6 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
 - **Privacy and safety:** Counts only, as with trending. A busy report needs the same 150 m rule as
   a check-in, and no location is stored. Show busy times only for public places and owner-claimed
   homes (see Risks).
-- **Design doc home:** Data model > Key queries; Light tours and hot streets.
 
 ### 4. Show times for music displays
 
@@ -118,7 +115,6 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
 - **New:** Show fields on a display (owner-set), the countdown, and an "interactive" tag.
 - **Size:** S.
 - **Privacy and safety:** None new.
-- **Design doc home:** Data model.
 
 ### 5. Park and walk
 
@@ -137,7 +133,6 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
   trusted user. A walking loop from the parking point through the neighborhood.
 - **Size:** M.
 - **Privacy and safety:** Parking points are public places only, never a driveway.
-- **Design doc home:** Light tours and hot streets > Hot streets.
 
 ### 6. Events
 
@@ -154,7 +149,6 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
   "Tonight" and on city pages.
 - **Size:** M.
 - **Privacy and safety:** Events are public places only and go through moderation.
-- **Design doc home:** Data model; Social features, moderation and safety.
 
 ### 7 and 8. Keeping the map full and fresh: quick drop and the QR yard sign
 
@@ -178,7 +172,6 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **Privacy and safety:** Drops wait for review. Drive-by photos will catch faces and license
   plates, so expect a busy December queue. The street count shows a block, not a house, and the
   opt-out list still applies.
-- **Design doc home:** Product > Core user flows (Add a display); Home-safety rules.
 
 #### 8. QR yard sign
 
@@ -196,7 +189,6 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **Size:** M.
 - **Privacy and safety:** Only the listing's owner can print its sign, so a sign never names a home
   that did not choose to be listed. Fake stickers and photos of the code are risks (see Risks).
-- **Design doc home:** Social features, moderation and safety.
 
 ### 9. "Your favorites are lit again"
 
@@ -207,12 +199,11 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **Why:** People go back to the same houses every year and miss them when they stop
   ([review of ChristmasPrism][ymmv]). Both reviewers called it the best reason to come back next
   season; the first draft had it too low.
-- **Builds on:** Follows, stars, check-ins, the season-start check in idea 1, and push alerts
-  (Part 4).
-- **New:** A once-a-season alert, and an in-app banner on the web until push exists.
-- **Size:** S once push exists.
+- **Builds on:** Follows, stars, check-ins, the season-start check in idea 1, and phone
+  alerts, which already say when a followed display lights up.
+- **New:** A once-a-season alert that also covers starred displays, and a banner on the web.
+- **Size:** S.
 - **Privacy and safety:** Off by default, like all push alerts.
-- **Design doc home:** Notifications, realtime, analytics and ops.
 
 ### 10. Visitor rules from the owner
 
@@ -224,11 +215,10 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
   ([Peacock Lane FAQ][peacock]). A competitor's listed homes asked to come off because of traffic
   ([Philadelphia Magazine][phillymag]).
 - **Builds on:** The visiting etiquette shown on every display, and owner claims.
-- **New:** Owner-written rules shown above the general etiquette, with parking and lights-off time
-  as their own fields.
+- **New:** Owner-written rules shown above the general etiquette, with parking as its
+  own field. Owners already set the lights-off time.
 - **Size:** S.
 - **Privacy and safety:** Makes the app a better neighbor, which keeps owners listed.
-- **Design doc home:** Home-safety rules.
 
 ### 11. Trip recap
 
@@ -238,12 +228,11 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **Who it helps:** Families keeping a yearly tradition, and couples.
 - **Why:** Driving to see lights is a cherished family tradition that people pass down
   ([r/Anticonsumption][anticonsumption], [ChristmasPrism App Store page][cpstore]).
-- **Builds on:** The route, stars, check-ins and the light hunt's favorite pick (in the design doc).
+- **Builds on:** The route, stars, check-ins and the light hunt's favorite pick.
 - **New:** A recap card made on the phone, and image sharing.
 - **Size:** M.
 - **Privacy and safety:** Built on the phone from the route stops, so no location trail is ever
   stored. The image never shows the start or end point, which can be a home.
-- **Design doc home:** Product; Privacy, legal and store compliance.
 
 ### 12. Owner stats
 
@@ -256,7 +245,6 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **New:** A weekly count on the owner panel.
 - **Size:** S.
 - **Privacy and safety:** Counts only, never who.
-- **Design doc home:** Social features, moderation and safety.
 
 ### 13. People's-choice contest voting
 
@@ -272,7 +260,6 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **Size:** M.
 - **Privacy and safety:** One vote per person per contest, within 150 m. Votes need an email
   account, as a competitor found it had to require ([ChristmasPrism App Store page][cpstore]).
-- **Design doc home:** Product > Core user flows (Contests).
 
 ### 14. Gives back
 
@@ -288,7 +275,6 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **New:** A link field (a link out only; the app takes no payments).
 - **Size:** S.
 - **Privacy and safety:** Links go through the blocked-words and moderation checks.
-- **Design doc home:** Data model; Social features, moderation and safety.
 
 ### 15. Live Santa and fire-truck runs
 
@@ -299,11 +285,10 @@ Both views are fair. Decide when the map's coverage, not the night's experience,
 - **Why:** A competitor added this in 2026 ([ChristmasPrism App Store page][cpstore]). Both
   reviewers would cut it for now: it needs a partner in each city, and showing live
   emergency-vehicle positions raises safety questions. List Santa runs as events (idea 6) instead.
-- **Builds on:** Events, push alerts (Part 4).
+- **Builds on:** Events, phone alerts.
 - **New:** Live location sharing from a department's phone, and a map layer.
 - **Size:** L. Only worth it with a fire department as a partner.
 - **Privacy and safety:** Public vehicles only, and never a vehicle on an emergency call.
-- **Design doc home:** Notifications, realtime, analytics and ops.
 
 ## Added after the ranking (not ranked yet)
 
@@ -314,6 +299,14 @@ The reviewers suggested these. Rank them against the list above before building.
 - **Side of the street and where to pull over** (parent): which window to look out of, and where to
   stop safely without blocking driveways. Builds on the display's position along its street
   segment, which hot streets already snap to.
+
+These come from the first design of 2026-12-09 and were never built:
+
+- **More alerts:** your display got its first star or comment; what a moderator decided about your post;
+  a weekly "5 new displays near you". At most one of the last kind a week, each with its own switch.
+- **A photo that knows where it was taken:** suggest the display's place from the photo's own location,
+  read on the phone and never sent.
+- **A watch on the site:** a free uptime service that checks the site, the database and the map tiles.
 
 ## Risks to design for
 
@@ -327,7 +320,7 @@ The reviewers suggested these. Rank them against the list above before building.
   homeowner a one-tap way out.
 - **Signs that nobody is home** ("off tonight", "done for the season"): describe the lights, never
   the people. Today an owner's "Off tonight" shows publicly as "Reported dark tonight"
-  (`src/lib/display.ts:17`); keep that wording for new states.
+  (`litLine` in `src/lib/display.ts`); keep that wording for new states.
 - **Home addresses in shared things** (recaps, shared routes): never show a start or end point.
   Saved tours already store only the stops.
 - **QR yard signs**: someone could paste a fake code over a real sign, and a photo of a code posted

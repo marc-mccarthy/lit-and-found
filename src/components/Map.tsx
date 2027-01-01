@@ -27,8 +27,7 @@ import { HALO_ZOOM, halosGeoJSON, streetsGeoJSON } from '@/lib/streets';
 import { c } from '@/lib/theme';
 import { METRO } from '@/lib/types';
 
-// The web reads the style from its own domain; the apps carry a copy, as MapLibre Native needs a full URL and DEV sits
-// behind Cloudflare Access. A full EXPO_PUBLIC_MAP_STYLE URL still swaps it without a store release.
+// The web reads the style from its own domain; the apps carry a copy, as MapLibre Native needs a full URL. A full EXPO_PUBLIC_MAP_STYLE URL still swaps it without a store release.
 const STYLE = nativeStyle(process.env.EXPO_PUBLIC_MAP_STYLE, require('../../public/map-style.json') as StyleSpecification);
 
 const STAR_IMAGE = { [STAR]: require('../../assets/images/map-star.png') };

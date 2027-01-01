@@ -1,6 +1,6 @@
 # Lit & Found
 
-Created: 2026-12-09 · Last updated: 2026-12-31
+Created: 2026-12-09 · Last updated: 2027-01-01
 
 ## Commands
 
@@ -12,8 +12,10 @@ pnpm test:app                          # Jest unit tests
 pnpm test:app src/lib/<file>.test.ts   # one Jest file
 pnpm test:node                         # scripts, the Worker and the README feature list
 node --test scripts/<file>.test.mjs    # one node test file
-pnpm test:db                           # database tests; needs a local PostgreSQL 16 with PostGIS, and GDAL
-pnpm test:e2e                          # Playwright
+pnpm test:db                           # database tests; needs a local PostgreSQL 16 or newer with PostGIS, and GDAL
+pnpm test:e2e                          # Playwright; runs in CI
+pnpm exec playwright test e2e/<file>.spec.ts  # one Playwright file
+pnpm smoke:dev                         # check the live site (or smoke:prod)
 pnpm exec expo install <package>       # in place of pnpm add: it picks the version that fits the SDK
 pnpx eas-cli@latest <command>          # EAS; there is no global eas
 ```
@@ -42,12 +44,16 @@ pnpx eas-cli@latest <command>          # EAS; there is no global eas
   data (owner, 2026-12-31). `is_demo` tells fake from real; `seed-demo.mjs --remove` takes the fake off.
 - Partnering with GiveMeTheMike waits until DEV and PROD work well on all three platforms; the
   owner then sends `docs/givemethemike-partner-message.md`.
-- Platforms: web first; iPhone and Android store apps in about two weeks. Build every feature for
-  all three.
+- Platforms: web first, then the iPhone and Android store apps. Build every feature for all three.
 - DEV and PROD pipelines stay professional and as simple as possible while robust.
 
 ## Gotchas
 
+- A season runs July 1 to June 30. SQL, and the data of a database test, use `season_year()`, never
+  the calendar year: tests that used the year broke on 1 January.
+- Load guide places and demo data with the code of the newest branch: an older `load-places.mjs`
+  takes newer places off the map. To keep PROD and DEV the same, run `seed-demo.mjs` on both within
+  one clock hour (README "Guide places" and "Demo data").
 - Expo changes its APIs in every SDK release. Before writing code that touches an Expo, EAS or
   React Native API, read the major version of `expo` in `package.json` and the matching docs at
   `https://docs.expo.dev/versions/v<major>.0.0/`. `https://docs.expo.dev/llms.txt` indexes the rest.

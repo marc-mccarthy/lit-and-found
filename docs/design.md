@@ -1,10 +1,10 @@
 # Lit & Found design
 
-Created: 2026-12-10 · Last updated: 2026-12-19
+Created: 2026-12-10 · Last updated: 2027-01-01
 
 How Lit & Found looks and behaves on every screen, so new screens match the old ones. The tokens live
-in `src/lib/theme.ts`; the tables below mirror them and `src/lib/theme.test.ts` fails when the two
-drift apart. The rules a screen must meet are under Standards below.
+in `src/lib/theme.ts`. `src/lib/theme.test.ts` fails when the color or shadow table below differs from
+them; the type table and the `night` table are kept by hand. The rules a screen must meet are under Standards below.
 
 ## Overview
 
@@ -13,7 +13,8 @@ only warm, bright things on it are the lights people came to see. Everything els
 borders) stays cool, dim and out of the way. A family in a car at night should find the glowing
 thing they want at a glance and tap it with a thumb.
 
-- Night theme only: a deep navy base, never pure black, and no light mode.
+- Night theme only: a deep navy base and no light mode. Only drive mode, the light hunt and the
+  photo viewer are black.
 - One warm accent, the glow gold, for lit displays and the one main action on a screen.
 - Phone first: 390x844 is the main layout; desktop is the same screens with a side panel.
 - Plain, short labels in sentence case; no jargon and no all-caps.
@@ -32,8 +33,8 @@ thing they want at a glance and tap it with a thumb.
 
 ## Colors
 
-Cool navy neutrals with one warm gold accent. Every text pair below is measured in
-`src/lib/theme.test.ts` (4.5:1 for text, 3:1 for pins and icons). A pin's fill is dimmed when it is
+Cool navy neutrals with one warm gold accent. The text pairs are measured in
+`src/lib/theme.test.ts` (4.5:1 for text, 3:1 for pins and icons), except the count on a `dark` cluster. A pin's fill is dimmed when it is
 not confirmed this season, so its full-opacity white ring is what meets 3:1 against the map's land,
 park and water fills.
 
@@ -68,7 +69,7 @@ buttons beside it are outlines); "+ Add lights" stays an outline button.
 gold pins it passes.
 
 The map's fills are the `map*` tokens above; its road lines and labels are set in
-`src/components/Map.web.tsx`. The fills stay darker than `card`, and the road lines stay dim slate blues, so
+`src/lib/nightStyle.ts`. The fills stay darker than `card`, and the road lines stay dim slate blues, so
 the pins are always the brightest thing on the map.
 
 ## Typography
@@ -99,19 +100,20 @@ would cost load time for a family standing in the cold.
   than the half stop.
 - **Desktop (768 px and wider):** a 400 px side panel on the left with search, chips and lists;
   the map fills the rest, with "Best route here" centered at its top.
-- **Pages** (profile, city, tour, add, sign-in) use `s.pad`: 16 px padding, 12 px gaps, at most
-  720 px wide and centered.
+- **Pages** (profile, city, tour, add, sign-in) use `s.pad`: 16 px padding, 12 px gaps (20 on
+  a public profile), at most 720 px wide and centered.
 - **Spacing steps:** 4, 6, 8, 12 and 16 px; 8 between items in a row, 12 between blocks, 16 at
-  the edges of a panel. Larger steps (20, 24) only separate whole sections.
+  the edges of a panel. Buttons, inputs and chips use 10 and 14 inside. Larger steps (20, 24) only separate whole sections.
 
 ## Elevation & Depth
 
 Flat by default: depth comes from the `bg` to `card` step and a `line` border. Only controls that
-float over the map get a shadow, so they read against busy streets.
+float over the map, and the arrows at the end of a chip row, get a shadow, so they read against what is
+under them.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `low` | `0 2px 8px rgba(0, 0, 0, 0.45)` | Floating chips, the "Best route here" button and the map buttons. |
+| `low` | `0 2px 8px rgba(0, 0, 0, 0.45)` | Floating chips, the "Best route here" button, a chip row's arrows, and the map buttons on the web. |
 | `high` | `0 4px 16px rgba(0, 0, 0, 0.45)` | The floating search box. |
 
 Lit pins glow with a soft blurred gold halo; hot streets glow as wide, blurred gold lines under the
@@ -121,10 +123,11 @@ pins. The glow is the app's only light effect.
 
 - 10 px corners on buttons and inputs, 12 px on cards and the side panel's search box (24 px
   when it floats over the map), 8 px on photos and thumbnails, 16 px on the top of the phone sheet.
+  Drive mode and the light hunt are rounder: 14 px buttons and inputs, 16 px cards.
 - Fully round (999) for chips, the "Best route here" button and photo-viewer labels.
 - Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, clusters that grow
   at 10 and 50 displays (gold with a dark count when a display in them is lit tonight, `dark` with a
-  `text` count, 5.0:1, when none is), a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
+  `text` count, 5.0:1, when none is), a 14 px gold ring on the chosen pin and a 13 px `text` ring on hover.
   Each pin has an invisible 44 px tap circle; where circles overlap, the pin nearest the finger opens.
 
 ## Components
@@ -137,7 +140,8 @@ All shared components live in `src/components/`.
 - **Ghost:** clear with a `line` border and `text` label; for every other action. As an on/off
   button (the star, save) it turns gold-tinted with a gold label when on.
 - **Danger:** `danger` red, only for actions that cannot be undone, such as deleting an account.
-- **Busy:** a spinner, or a spinner with a short label such as "Deleting…"; the button is disabled.
+- **Busy:** a spinner, or a spinner with a short label such as "Deleting…"; the button ignores presses
+  but is not disabled, so it keeps focus.
 - **Disabled:** half opacity.
 
 ### Chips (`Chip.tsx`, `FilterBar.tsx`, `ChipRow.tsx`)
@@ -156,7 +160,7 @@ followed neighbors) is bold `text` with no underline.
 
 ### Page header (`src/app/_layout.tsx`)
 
-Every page but the map has a `bg` header with the page title and a `line` divider under it. A page
+Every page but the map, drive mode and the light hunt has a `bg` header with the page title and a `line` divider under it. A page
 opened from a shared link has no back history, so its header shows "‹ Map" instead of a back arrow.
 
 ### Map buttons (`Map.web.tsx`, `Map.tsx`)
@@ -227,9 +231,9 @@ button, sits last. It uses its own
 ### Light hunt (`LightHunt.tsx`)
 
 The kids' game, in the same black screen, column and `night` palette as drive mode, with the shared
-`NightButton` (56 px, 18 px bold). Setup: player names (the only typing in the car), the four modes as
+`NightButton` (56 px, 18 px bold). Setup: player names and the other car's code (the only typing), the four modes as
 outlined radio rows with a one-line rule each (the chosen one has a `night.glow` border), and the card
-size (hidden once the other car's code, which carries it, is typed). Play: player buttons, then the card as square tiles: a picture 30% of the tile's width (34 px on a
+size (hidden in That's my house, and once the other car's code, which carries it, is typed). Play: player buttons, then the card as square tiles: a picture 30% of the tile's width (34 px on a
 phone's 3 × 3, 26 px on its 4 × 4, about 51 px on a wide card, smaller on a phone under 340 px so it fits) over a 12 to 13 px name (down to 10 px on a narrow phone, so its longest word stays whole); That's my house adds an outlined Undo under the claim button; a marked tile gets a 2 px `night.glow` border, a dim gold fill and a gold check in its top right corner. A line shows a gold
 outlined banner that grows from 85% in 200 ms (still with reduced motion). The end: each player's
 favorite as rounded chips, then the grown-up's Star button, the one solid button.
@@ -253,7 +257,7 @@ The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it st
 snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
 it drops the map screen's title row, as Google Maps does, but keeps a line for a load error, loading
 or a heat map note; Back brings the row back. Its peek is 148 px, or 300 px while it holds the Tonight
-card. Below full its content goes back to the top, as it cannot scroll there.
+card or its "Hidden until tomorrow." row, and never more than half the screen. Below full its content goes back to the top, as it cannot scroll there.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 
@@ -264,13 +268,13 @@ Full screen on black, with round 48 px close and arrow buttons on translucent `b
 
 Every screen and list has all four, in this form:
 
-- **Loading:** a gold `ActivityIndicator` with a short dim line such as "Loading the tour…".
+- **Loading:** a gold `ActivityIndicator`, a short dim line such as "Loading the tour…", or both.
 - **Empty:** one plain sentence saying what is missing and what to do, such as "No lights are
   listed for this city yet. Know a display here? Add it to the map."
 - **Error:** `s.error` text in `danger` with `role="alert"`: "Could not load …" plus what to try,
   and a "Try again" button where trying again can help (the map's displays, a tour).
 - **Signed out:** a sentence and a button to sign in that returns to the same page, such as "Sign
-  in to save this tour".
+  in to save this tour". Moderation shows the sentence alone.
 
 ## Motion
 
@@ -298,5 +302,5 @@ device asks for reduced motion.
 ### Don't
 
 - **Don't** use gold for anything that is not a light or the main action.
-- **Don't** add a light theme, pure black screens or pure white text blocks.
+- **Don't** add a light theme, another black screen or pure white text blocks.
 - **Don't** animate for longer than 250 ms, or at all when reduced motion is on.

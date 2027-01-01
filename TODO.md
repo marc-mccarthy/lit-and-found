@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-31
+Created: 2026-12-18 · Last updated: 2027-01-01
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
@@ -16,6 +16,10 @@ was checked. Delete an item in the same commit that finishes it.
   that runs them, and `build:web`, `build:dev`, `build:prod`, `test:mutate:node` and `eas:env` are
   not standard names (`package.json`). The bare `ios`, `android` and `web` are under "Phone app
   pattern". Checked 2026-12-28.
+- [ ] The repo differs from `~/repos/CLAUDE.md`: no `scripts/gate.mjs` or `gate.sh` (the checks run in
+  `.github/workflows/ci.yml`), no `check` script, no `.mise.toml` or `gitleaks`, no
+  `.github/settings/` rulesets, `main` is GitHub's default branch, `deploy.yml` has two jobs, and there is
+  no `GET /status` or `production-check.yml`. `/bring-in-line` does this. Checked 2027-01-01.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 
 ### Phone app pattern
@@ -32,31 +36,29 @@ both before starting: they change. Each item below was checked against the files
   `local`, `dev`, `prod`, reading Expo's `development`, `preview` and `production` environments.
   Fill the `prod` submit profile (`eas.json:26` is `{}`).
 - [ ] Settings reach a cloud build only when someone runs `pnpm eas:env` by hand
-  (`scripts/eas-env.mjs`, `README.md:596`). Make the copy the first step of `deploy:dev` and
+  (`scripts/eas-env.mjs`, README "Phone app builds"). Make the copy the first step of `deploy:dev` and
   `deploy:prod`, so a build cannot use a stale value, and rename the script: `eas:env` starts with
   the tool's name.
-- [ ] Scripts: bare `ios`, `android` and `web` (`package.json:61-63`) become `local:ios`,
+- [ ] Scripts: bare `ios`, `android` and `web` (`package.json:62-64`) become `local:ios`,
   `local:android` and `local:web`; they must compile and install the development build
   (`expo run:ios`), which no script does today. `deploy:dev` and `deploy:prod` deploy only the
   website; they must also run the phone builds.
-- [ ] `eas-cli` runs as `pnpm dlx eas-cli@latest` (`scripts/eas-env.mjs:21`, README, AGENTS.md),
+- [ ] `eas-cli` runs as `pnpm dlx eas-cli@latest` (`scripts/eas-env.mjs:22`, README, AGENTS.md),
   unpinned. Make it a pinned dev dependency, run only through the deploy scripts.
 - [ ] Nothing for the phone apps runs in the pipeline. Add the builds to the `deploy` job in
   `deploy.yml`: `develop` builds dev, `main` builds prod and submits it to TestFlight and the Play
   internal track. `docs/mobile-release.md` phase 10 plans a separate Expo workflow on `main` only;
   the standard keeps the deploy in `deploy.yml`.
-- [ ] The standard ships a JavaScript change with `eas update`, as `docs/mobile-release.md:388` plans,
+- [ ] The standard ships a JavaScript change with `eas update`, as `docs/mobile-release.md` phase 10 plans,
   but `expo-updates` is not in `package.json`. Needs the owner's OK to install it.
-- [ ] A bare `pnpm expo run:ios` (`docs/mobile-release.md:340`) builds the production id with no
-  backend check, because an unset `APP_VARIANT` is treated as the web build
-  (`app.config.ts:13,30`). The `local:ios` and `local:android` scripts fix the command; the docs
-  must name them.
+- [ ] A bare `pnpm exec expo run:ios` builds the production id with no backend check, because an unset
+  `APP_VARIANT` is treated as the web build (`app.config.ts:13,30`). The docs now set it by hand; the
+  `local:ios` and `local:android` scripts fix it for good, and the docs must then name them.
 - [ ] Before the first upload: set `ios.config.usesNonExemptEncryption` and the privacy manifest
   in the app config. Checked: `app.json` and `app.config.ts` have neither. The photo, camera and
   location permission texts are already set (`app.json:35-36,51`).
-- [ ] Rewrite `docs/mobile-release.md` to match the standard once the items above are done; it
-  still says Xcode 27.2 (`:74`) where this file says 27.3, and uses `mccarthylabs.com` (`:14`)
-  where the apps live under `mccorlabs.com`.
+- [ ] Rewrite `docs/mobile-release.md` to match the standard once the items above are done: its
+  variants, profiles and phase 10 describe today's setup.
 
 ### Website and Worker
 
@@ -110,15 +112,20 @@ both before starting: they change. Each item below was checked against the files
 - [ ] `address_points` and `street_segments` are empty on DEV and PROD: run
   `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
   `bash scripts/load-streets.sh <database URL>`. Public data, fine on PROD; owner's OK first for
-  PROD. Checked: `count(*)` is 0 on both.
+  PROD. The address table took about 410 MB when it was tested, and the free plan allows 500 MB: PROD
+  was at 77 MB and DEV at 92 MB on 2026-12-31, so load only part of it, take the fake data off first, or
+  pay for Supabase. Checked: `count(*)` is 0 on both.
+- [ ] `city_page` counts demo displays as real (`0040_scale.sql`). It stops mattering once the fake data
+  is off PROD; fix it in a new migration only if that is far away.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
+
 ## Owner checklist
 
 ### Accounts and paid services (before inviting the public)
 
 - [ ] PROD holds 10,000 demo displays at made-up addresses, and tonight's routes can send people to
-  them. City pages also count them as real (`city_page`, `0040_scale.sql`). Say when to take them off: `op run --env-file=app.prod.env -- node scripts/seed-demo.mjs --remove`.
+  them. Say when to take them off: `op run --env-file=app.prod.env -- node scripts/seed-demo.mjs --remove`.
   Checked: `select count(*) from displays where is_demo`.
 - [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
   allows each visitor address 30 requests a minute. Two things are left:
@@ -146,6 +153,14 @@ both before starting: they change. Each item below was checked against the files
 - [ ] Optional: a places provider with opening hours (date night skips a closed treat), a postcard
   service such as Lob for mailed claim codes, paid CDN purging of the map files, and a narrower key
   than `map_files_key` for the map-files bucket (`0036_map_files.sql:69`).
+- [ ] Before the public or a store: publish Terms, a Privacy Policy and Community Guidelines (the app has
+  only short rules and a privacy note, `src/app/about.tsx`), have a Minnesota attorney read them once, and
+  register a DMCA agent for photo takedowns. Why: `docs/research-and-decisions.md`.
+- [ ] Name: search USPTO for "Lit & Found", and reserve the store names and social handles. Not checked.
+- [ ] Gold: the rule is one solid gold button a screen and never a gold link (`docs/design.md`), but a planned
+  route shows Start and Plan route both solid (`RoutePlanner.tsx:148,245`), an open display shows
+  Directions and Post (`DisplayView.tsx:219`, `Comments.tsx:163`), and "Check hours" is a gold link
+  (`RoutePlanner.tsx:119`). Say whether to change the screens or the rule.
 - [ ] Google Search Console: add the site and check which page titles Google keeps; if the app's
   tab titles differ from the Worker's, the two should share one title builder.
 
@@ -184,9 +199,7 @@ both before starting: they change. Each item below was checked against the files
 
 - [ ] Antigravity's image backend failed with HTTP 500 on every try. When it works: the app icon,
   pin and cluster sprites, empty-state and onboarding pictures, share images, one picture per light
-  hunt item, and real night photos for the DEV demo pool.
-- [ ] mj-baton's default agy model `gemini-3.8-flash-high` is no longer offered, and Gemini 4
-  Hydrogen runs stopped at 330 s; update baton's model and timeout.
+  hunt item, and real night photos for the demo pool.
 
 ### Each season
 
