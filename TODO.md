@@ -109,12 +109,9 @@ both before starting: they change. Each item below was checked against the files
   sign-in link opens the website, not the app. Owner's OK first. Checked: PROD lists only
   `https://lit-and-found.mccorlabs.com/**`; DEV lists `http://localhost:8081/**` and
   `https://dev.lit-and-found.mccorlabs.com/**`.
-- [ ] `address_points` and `street_segments` are empty on DEV and PROD: run
-  `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
-  `bash scripts/load-streets.sh <database URL>`. Public data, fine on PROD; owner's OK first for
-  PROD. The address table took about 410 MB when it was tested, and the free plan allows 500 MB: PROD
-  was at 77 MB and DEV at 92 MB on 2026-12-31, so load only part of it, take the fake data off first, or
-  pay for Supabase. Checked: `count(*)` is 0 on both.
+- [ ] `street_segments` is empty on DEV and PROD, so no street glows: run
+  `bash scripts/load-streets.sh <database URL>`. Public data; owner's OK first for PROD. Checked:
+  `count(*)` is 0 on both.
 - [ ] `city_page` counts demo displays as real (`0040_scale.sql`). It stops mattering once the fake data
   is off PROD; fix it in a new migration only if that is far away.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
@@ -156,7 +153,6 @@ both before starting: they change. Each item below was checked against the files
 - [ ] Before the public or a store: publish Terms, a Privacy Policy and Community Guidelines (the app has
   only short rules and a privacy note, `src/app/about.tsx`), have a Minnesota attorney read them once, and
   register a DMCA agent for photo takedowns. Why: `docs/research-and-decisions.md`.
-- [ ] Name: search USPTO for "Lit & Found", and reserve the store names and social handles. Not checked.
 - [ ] Gold: the rule is one solid gold button a screen and never a gold link (`docs/design.md`), but a planned
   route shows Start and Plan route both solid (`RoutePlanner.tsx:148,245`), an open display shows
   Directions and Post (`DisplayView.tsx:219`, `Comments.tsx:163`), and "Check hours" is a gold link
