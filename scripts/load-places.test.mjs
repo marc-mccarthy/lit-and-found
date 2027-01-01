@@ -7,6 +7,7 @@ import { DEV_REF, PROD_REF, databaseUrl, projectRef, targetOf } from './projects
 import { DATA_FILE, buildPlaces, isoDate, parseKml, parseViewer } from './pull-places.mjs';
 
 const places = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
+const [SAMS, SEVERS] = ['606B884B6D000001', '606B884B6D000003'].map((id) => places.find((p) => p.source_id === id));
 const pooler = (ref) => `postgresql://postgres.${ref}:secret@aws-1-us-east-2.pooler.supabase.com:5432/postgres`;
 
 const KML = `<kml><Document><Placemark>
@@ -18,6 +19,8 @@ const KML = `<kml><Document><Placemark>
     <Data name="Start Date"><value>11/27/2026</value></Data>
     <Data name="End Date"><value>1/2/2027</value></Data>
     <Data name="Number of Lights"><value>2000000.0</value></Data>
+    <Data name="Nights Display is On"><value>Fridays-Sundays</value></Data>
+    <Data name="Radio Station"><value>87.9 FM</value></Data>
     <Data name="Website"><value>https://example.com/</value></Data>
     <Data name="Cost"><value>$12-25</value></Data>
     <Data name="Highlight"><value>X</value></Data>
@@ -40,8 +43,8 @@ test('the guide map parses into places joined to their map ids and points', () =
     { ...built[0] },
     {
       source_id: 'ID1', title: "Sam's Village & Tour", address: '710 Spring St.', city: 'Somerset', state: 'WI', zip: null,
-      lat: 45.12, lng: -92.67, starts_on: '2026-11-27', ends_on: '2027-01-02', nights: null, hours: null,
-      light_count: 2000000, fm_station: null, website: 'https://example.com/', cost: '$12-25', highlight: true,
+      lat: 45.12, lng: -92.67, starts_on: '2026-11-27', ends_on: '2027-01-02', nights: 'Fridays-Sundays', hours: null,
+      light_count: 2000000, fm_station: '87.9 FM', website: 'https://example.com/', cost: '$12-25', highlight: true,
       public: true, public_why: 'website',
     },
   );
@@ -58,9 +61,36 @@ test('a re-pull keeps hand-checked choices and fails on a place with no map poin
   assert.throws(() => parseViewer('<html></html>'), /no _pageData/);
 });
 
+test('a place keeps its id when the guide loads its map anew, also when it was renamed', () => {
+  const entry = { title: 'Lights on Elm', address: '1 Elm St.', city: null, public: false, public_why: 'checked' };
+  const sam = { title: 'SAM’S VILLAGE & TOUR', address: '710 Spring St', city: 'Somerset', public: true, public_why: 'website' };
+  const ids = (previous) => buildPlaces(parseKml(KML), parseViewer(VIEWER), previous).map((p) => p.source_id);
+  assert.deepEqual(ids([{ ...entry, source_id: 'OLD2' }, { ...sam, source_id: 'OLD1' }]), ['OLD1', 'OLD2']);
+  assert.deepEqual(ids([{ ...entry, title: 'Elm Glow', source_id: 'OLD2' }]), ['ID1', 'OLD2'], 'renamed, same address');
+  assert.deepEqual(ids([{ ...entry, address: '2 Elm St.', source_id: 'OLD2' }]), ['ID1', 'ID2'], 'the same name elsewhere');
+  assert.deepEqual(ids([{ ...sam, city: 'Hudson', source_id: 'OLD1' }]), ['ID1', 'ID2'], 'the same address in another city');
+  const [, kept] = buildPlaces(parseKml(KML), parseViewer(VIEWER), [{ ...entry, source_id: 'OLD2' }]);
+  assert.equal(kept.public_why, 'checked');
+  assert.equal('public_url' in kept, false);
+  const [, lost] = buildPlaces(parseKml(KML), parseViewer(VIEWER), [{ ...entry, public: true, public_why: 'website', source_id: 'OLD2' }]);
+  assert.deepEqual([lost.source_id, lost.public, lost.public_why], ['OLD2', false, null], 'a website that is gone makes no place public');
+});
+
+test('two displays at one address keep their own ids, and a place with no address is never matched by its city', () => {
+  const two = (names, address) => [
+    parseKml(names.map((n) => `<Placemark><name>${n}</name><Data name="City"><value>Anoka</value></Data>${address ? `<Data name="Address"><value>${address}</value></Data>` : ''}</Placemark>`).join('')),
+    parseViewer(page(names.map((n, i) => [`NEW${i}`, [[[45, -93]]], null, null, 0, [['Name of Display', [n], 1], null, null, [['Address', [address], 1]]]]))),
+  ];
+  const old = (title, source_id, address) => ({ title, source_id, address, city: 'Anoka', public: false, public_why: 'checked' });
+  const ids = (built) => built.map((p) => p.source_id);
+  assert.deepEqual(ids(buildPlaces(...two(['Arch', 'Barn'], '1 Oak'), [old('Barn', 'B', '1 Oak'), old('Arch', 'A', '1 Oak')])), ['A', 'B']);
+  assert.deepEqual(ids(buildPlaces(...two(['New name', 'Barn'], '1 Oak'), [old('Barn', 'B', '1 Oak')])), ['NEW0', 'B']);
+  assert.deepEqual(ids(buildPlaces(...two(['Arch'], ''), [old('Barn', 'B', null)])), ['NEW0']);
+});
+
 test('the committed guide file is whole and every place is a valid display', () => {
-  assert.equal(places.length, 235);
-  assert.equal(new Set(places.map((p) => p.source_id)).size, 235);
+  assert.equal(places.length, 259);
+  assert.equal(new Set(places.map((p) => p.source_id)).size, 259);
   for (const p of places) {
     assert.ok(toDisplay(p), p.title);
     assert.ok(p.lat > 43 && p.lat < 49.5 && p.lng > -97.5 && p.lng < -89, `${p.title} is outside MN and WI`);
@@ -71,12 +101,12 @@ test('the committed guide file is whole and every place is a valid display', () 
 });
 
 test('every place loads, private homes included', () => {
-  assert.equal(places.filter((p) => !p.public).length, 119);
+  assert.equal(places.filter((p) => !p.public).length, 137);
   assert.deepEqual(selectPlaces(places).map((d) => d.source_id), places.map((p) => p.source_id));
 });
 
 test('a second place with the same name and city gets its guide id on the slug, and an invalid place is left out', () => {
-  const place = { ...places[0], title: 'Elm Lights', city: 'Anoka', state: 'MN' };
+  const place = { ...SAMS, title: 'Elm Lights', city: 'Anoka', state: 'MN' };
   const rows = selectPlaces([
     { ...place, source_id: 'AB1' },
     { ...place, source_id: 'AB2', title: 'ab' },
@@ -96,10 +126,10 @@ test('rows fit the displays table rules, with unique slugs', () => {
     assert.ok(d.tags.includes('free') !== d.tags.includes('ticketed'));
     assert.equal(d.source, 'givemethemike-2026');
   }
-  const sam = toDisplay({ ...places[0], fm_station: '87.9 FM' });
+  const sam = toDisplay({ ...SAMS, fm_station: '87.9 FM' });
   assert.equal(sam.city, 'Somerset, WI');
   assert.deepEqual(sam.tags, ['ticketed', 'music_sync']);
-  assert.equal(toDisplay({ ...places[0], title: 'ab' }), null);
+  assert.equal(toDisplay({ ...SAMS, title: 'ab' }), null);
 });
 
 test('the SQL keeps removed displays removed and never touches demo or user rows', () => {
@@ -130,7 +160,7 @@ test('guide hours text becomes the nightly times every listed night shares', () 
     assert.deepEqual(guideTimes(none), t(null, null), String(none));
   }
   assert.deepEqual(
-    { lights_on: toDisplay(places[2]).lights_on, lights_off: toDisplay(places[2]).lights_off },
+    { lights_on: toDisplay(SEVERS).lights_on, lights_off: toDisplay(SEVERS).lights_off },
     t('17:00', '22:00'),
   );
 });
@@ -140,8 +170,8 @@ test('the season year runs July 1 to June 30, as season_year() in the database',
   assert.equal(seasonYear('2027-01-02T12:00:00Z'), 2026);
   assert.equal(seasonYear('2026-06-30T12:00:00Z'), 2025);
   assert.equal(seasonYear('2026-07-01T12:00:00Z'), 2026);
-  assert.equal(toDisplay({ ...places[0], starts_on: '2027-01-05' }).confirmed_year, 2026);
-  assert.equal(toDisplay(places[0]).confirmed_year, 2026);
+  assert.equal(toDisplay({ ...SAMS, starts_on: '2027-01-05' }).confirmed_year, 2026);
+  assert.equal(toDisplay(SAMS).confirmed_year, 2026);
 });
 
 test('database URLs map to the right project, and unknown Supabase projects are refused', () => {

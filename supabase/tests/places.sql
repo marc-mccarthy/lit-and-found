@@ -3,7 +3,7 @@
 set search_path = public, extensions;
 
 select t('every guide place loads once, live, even after a second run',
-  (select count(*) = 235 and count(distinct source_id) = 235 and bool_and(status = 'live')
+  (select count(*) = 259 and count(distinct source_id) = 259 and bool_and(status = 'live')
    from displays where source = 'givemethemike-2026'));
 select t('guide places belong to the one guide account, have no owner and are not demo rows',
   (select bool_and(d.created_by = '00000000-0000-4000-a000-000000000001' and d.owner_id is null and not d.is_demo)
@@ -18,7 +18,7 @@ select t('guide hours come through as nightly times',
   (select lights_on = '16:45' and lights_off = '22:30' from displays where source_id = '606B884B6D000006')
   and (select lights_on = '17:00' and lights_off = '21:00' from displays where source_id = '606B884B6D000001'));
 select t('every guide place has a unique slug and a point in Minnesota or Wisconsin',
-  (select count(distinct slug) = 235 and bool_and(st_y(location::geometry) between 43 and 49.5)
+  (select count(distinct slug) = 259 and bool_and(st_y(location::geometry) between 43 and 49.5)
    from displays where source is not null));
 select t('a display without a source must not claim a guide id',
   fails($$insert into displays (slug, confirmed_year, title, location, address, city, created_by, source_id)
