@@ -690,7 +690,7 @@ Scripts Write only); both items hold the same values. Accepted risk: any branch'
 read the PROD item; only the owner pushes. After each deploy it checks the live site (`scripts/smoke.mjs`, also `pnpm smoke:dev` and `pnpm smoke:prod`): the home page answers with its security headers, the place search finds "Edina", and DEV opens with its password and answers 401 without it. To put an
 earlier release back, choose "Run workflow" on `main` or `develop` and name a commit of that
 branch: the site is built and deployed from it, and the database is left alone, since migrations
-fix forward. `pnpm logs:dev` and `pnpm logs:prod` follow a Worker's logs.
+fix forward. The live check runs then too, and DEV refuses a commit older than its password. `pnpm logs:dev` and `pnpm logs:prod` follow a Worker's logs.
 `backup.yml` dumps PROD's database every night, since the free plan keeps no
 backups, and `scripts/backup.mjs` stores the dump in the private R2 bucket `lit-and-found-backups`
 as `nightly-<UTC time>Z-<run id>.tar.gz`. The run on Sunday (UTC) stores the same dump a second

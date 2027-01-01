@@ -2,12 +2,13 @@ import { siteHost } from './projects.mjs';
 
 const TRIES = 12;
 const WAIT_MS = 10_000;
+const REQUEST_MS = 20_000;
 
 /** What is wrong with the live site right now, as a list of plain lines; empty when all is well. */
 export async function problems(target, env, fetch) {
   const site = `https://${siteHost(target, env.EXPO_PUBLIC_ROOT_DOMAIN)}`;
   const found = [];
-  const get = (path, headers = {}) => fetch(`${site}${path}`, { headers, redirect: 'manual' });
+  const get = (path, headers = {}) => fetch(`${site}${path}`, { headers, redirect: 'manual', signal: AbortSignal.timeout(REQUEST_MS) });
   // DEV asks for its password before any page (worker/gate.mjs); PROD asks for none.
   const key = target === 'dev' ? { Authorization: `Basic ${btoa(`dev:${env.DEV_DOMAIN_PASSWORD}`)}` } : {};
   const home = await get('/', key);
@@ -30,7 +31,8 @@ export async function smoke(target, env, fetch, wait, tries = TRIES) {
   if (absent.length) throw new Error(`smoke needs ${absent.join(' and ')}`);
   let found = [];
   for (let n = 1; n <= tries; n += 1) {
-    found = await problems(target, env, fetch);
+    // A dropped connection is one more thing to wait out, not the end of the check.
+    found = await problems(target, env, fetch).catch((error) => [`${target} could not be reached: ${error.message}`]);
     if (found.length === 0) return n;
     if (n < tries) await wait(WAIT_MS);
   }

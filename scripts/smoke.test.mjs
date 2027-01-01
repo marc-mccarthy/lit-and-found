@@ -72,6 +72,28 @@ test('smoke keeps asking, 10 seconds apart, until the site is right, and says wh
   assert.deepEqual(waits, [10000, 10000]);
 });
 
+test('a dropped connection is tried again, and named when it never comes back', async () => {
+  let asked = 0;
+  const { fetch } = site();
+  const flaky = async (url, init) => {
+    asked += 1;
+    if (asked === 1) throw new TypeError('fetch failed');
+    return fetch(url, init);
+  };
+  assert.equal(await smoke('dev', ENV, flaky, async () => {}), 2);
+  await assert.rejects(smoke('dev', ENV, async () => { throw new TypeError('fetch failed'); }, async () => {}, 2), new Error('dev could not be reached: fetch failed'));
+});
+
+test('no request waits longer than 20 seconds', async (t) => {
+  const limits = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => (limits.push(ms), `limit ${ms}`));
+  const signals = [];
+  const { fetch } = site();
+  await problems('dev', ENV, async (url, init) => (signals.push(init.signal), fetch(url, init)));
+  assert.deepEqual(limits, [20000, 20000, 20000]);
+  assert.deepEqual(signals, ['limit 20000', 'limit 20000', 'limit 20000']);
+});
+
 test('smoke gives up after its tries with what is still wrong, and does not wait after the last', async () => {
   const waits = [];
   const open = site({ '/|none': page(200) });
@@ -109,6 +131,15 @@ test('run as a command, it reports the try that passed, or fails with what is wr
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /https:\/\/lit-and-found\.example\.org\/ answered 500/);
   assert.equal(bad.stderr.match(/^wait 10000$/gm).length, 11);
+});
+
+test('a redeploy of an earlier commit is checked too, and DEV never goes back to a commit with no password', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+  const step = (name) => workflow.split(/^ {6}- /m).find((s) => s.startsWith(`name: ${name}\n`));
+  assert.doesNotMatch(step('Check the live site'), /\bif:/);
+  assert.match(step('Take the live check from the newest commit'), /if: inputs\.ref != ''\n +run: git checkout "\$GITHUB_SHA" -- scripts\/smoke\.mjs scripts\/projects\.mjs app\.dev\.env app\.prod\.env\n/);
+  assert.ok(workflow.indexOf('Take the live check') > workflow.indexOf('node scripts/deploy.mjs'));
+  assert.match(step('Only a commit of this branch is deployed'), /if \[ "\$TARGET" = dev \] && \[ ! -f worker\/gate\.mjs \]; then .+exit 1; fi/);
 });
 
 test('the deploy runs this check with the env file and none of the deploy secrets', () => {
