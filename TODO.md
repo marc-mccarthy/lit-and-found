@@ -118,7 +118,7 @@ both before starting: they change. Each item below was checked against the files
 ### Accounts and paid services (before inviting the public)
 
 - [ ] PROD holds 10,000 demo displays at made-up addresses, and tonight's routes can send people to
-  them. Say when to take them off: `op run --env-file=app.prod.env -- node scripts/seed-demo.mjs --remove`.
+  them. City pages also count them as real (`city_page`, `0040_scale.sql`). Say when to take them off: `op run --env-file=app.prod.env -- node scripts/seed-demo.mjs --remove`.
   Checked: `select count(*) from displays where is_demo`.
 - [ ] Place search goes through the Worker (`worker/places.mjs`), which holds the Geoapify key and
   allows each visitor address 30 requests a minute. Two things are left:

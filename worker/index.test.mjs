@@ -90,11 +90,52 @@ test('a missing city or tour answers 404 and is kept out of search results', asy
   }
 });
 
+test('a page head is written out whole, with the icon and its size when there is no photo', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const tags = (stops) => headTags(headFor(pageFor(`/tour/${id}`), { id, name: 'Our loop', travel: 'drive', stops }, { origin: ORIGIN, supabaseUrl: DB }));
+  assert.equal(tags([{}]), [
+    '<title>Our loop · a holiday lights tour | Lit &amp; Found</title>',
+    '<meta name="description" content="A driving tour of holiday lights with 1 stop." />',
+    `<link rel="canonical" href="${ORIGIN}/tour/${id}" />`,
+    '<meta property="og:site_name" content="Lit &amp; Found" />',
+    '<meta property="og:type" content="website" />',
+    '<meta property="og:title" content="Our loop · a holiday lights tour" />',
+    '<meta property="og:description" content="A driving tour of holiday lights with 1 stop." />',
+    `<meta property="og:url" content="${ORIGIN}/tour/${id}" />`,
+    `<meta property="og:image" content="${ORIGIN}/icon-512.png" />`,
+    '<meta property="og:image:alt" content="Lit &amp; Found app icon" />',
+    '<meta property="og:image:width" content="512" />',
+    '<meta property="og:image:height" content="512" />',
+    '<meta name="twitter:card" content="summary" />',
+  ].join(''));
+  assert.match(tags(undefined), /with 0 stops\./);
+  const photo = headTags(headFor(pageFor('/d/x'), LIVE, { origin: ORIGIN, supabaseUrl: DB }));
+  assert.match(photo, /<meta property="og:image:alt" content="Holiday lights at Candy Cane Lane" \/><meta name="twitter:card" content="summary_large_image" \/>$/);
+});
+
+test('a demo display or tour answers as usual, but says it is a sample and is kept out of search results', async () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const tour = { id, name: 'Our loop', travel: 'walk', stops: [{}] };
+  for (const [path, name, row] of [['/d/candy-cane', 'display_detail', LIVE], [`/tour/${id}`, 'tour_detail', tour]]) {
+    fakeDb({ [name]: { ...row, is_demo: true } });
+    const sample = await get(path);
+    assert.equal(sample.status, 200, path);
+    const html = await sample.text();
+    assert.match(html, /<meta name="robots" content="noindex" \/>/, path);
+    assert.match(html, /<meta property="og:description" content="Sample for testing the map. It is not a real display, so please do not visit." \/>/, path);
+    fakeDb({ [name]: { ...row, is_demo: false } });
+    assert.doesNotMatch(await (await get(path)).text(), /noindex|Sample/, path);
+  }
+});
+
 test('a display with no approved photo or words gets the icon and a plain line', () => {
   const head = headFor(pageFor('/d/x'), { ...LIVE, description: null, photos: [] }, { origin: ORIGIN, supabaseUrl: DB });
   assert.equal(head.image, `${ORIGIN}/icon-512.png`);
   assert.equal(head.large, false);
   assert.equal(head.description, 'Holiday lights in Hudson, WI: photos, hours and whether they are lit tonight.');
+  const bare = headFor(pageFor('/d/x'), { ...LIVE, city: 'Hudson', state: null, photos: undefined }, { origin: ORIGIN, supabaseUrl: DB });
+  assert.equal(bare.title, 'Candy Cane Lane · Holiday lights in Hudson');
+  assert.equal(bare.image, `${ORIGIN}/icon-512.png`);
 });
 
 test('a long description is cut at a word under 160 characters', () => {
@@ -108,6 +149,8 @@ test('city and tour links get their own titles', async () => {
   const city = await (await get('/mn/st-paul')).text();
   assert.match(city, /<title>Christmas lights in Saint Paul, MN \| Lit &amp; Found<\/title>/);
   assert.match(city, /content="1 holiday light display in Saint Paul, MN, with the best streets and what is lit tonight."/);
+  fakeDb({ city_page: { name: 'Edina', state: 'MN', slug: 'edina', display_count: 2 } });
+  assert.match(await (await get('/mn/edina')).text(), /content="2 holiday light displays in Edina, MN,/);
   fakeDb({ tour_detail: { id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'Our loop', travel: 'walk', stops: [{}, {}, {}] } });
   const tour = await (await get('/tour/0f8fad5b-d9cb-469f-a165-70867728950e')).text();
   assert.match(tour, /<title>Our loop · a holiday lights tour \| Lit &amp; Found<\/title>/);
