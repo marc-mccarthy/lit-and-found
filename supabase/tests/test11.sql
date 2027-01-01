@@ -7,13 +7,13 @@ insert into auth.users (id) values
  ('66666666-6666-6666-6666-666666666666'),('77777777-7777-7777-7777-777777777777'),
  ('88888888-8888-8888-8888-888888888888');
 insert into displays (slug, confirmed_year, title, location, address, city, created_by, status) values
-  ('score-a', extract(year from now()), 'Fresh Stars', st_point(-93.50, 45.30, 4326)::geography, '1 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
-  ('score-b', extract(year from now()), 'Old Stars', st_point(-93.51, 45.30, 4326)::geography, '2 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
-  ('score-c', extract(year from now()), 'Lit Tonight', st_point(-93.52, 45.30, 4326)::geography, '3 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
-  ('score-d', extract(year from now()), 'Photos Only', st_point(-93.53, 45.30, 4326)::geography, '4 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
-  ('score-e', extract(year from now()), 'Last Season', st_point(-93.54, 45.30, 4326)::geography, '5 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
-  ('score-f', extract(year from now()), 'Many Photos', st_point(-93.55, 45.30, 4326)::geography, '6 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
-  ('score-pending', extract(year from now()), 'Waiting', st_point(-93.56, 45.30, 4326)::geography, '7 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'pending');
+  ('score-a', season_year(), 'Fresh Stars', st_point(-93.50, 45.30, 4326)::geography, '1 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
+  ('score-b', season_year(), 'Old Stars', st_point(-93.51, 45.30, 4326)::geography, '2 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
+  ('score-c', season_year(), 'Lit Tonight', st_point(-93.52, 45.30, 4326)::geography, '3 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
+  ('score-d', season_year(), 'Photos Only', st_point(-93.53, 45.30, 4326)::geography, '4 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
+  ('score-e', season_year(), 'Last Season', st_point(-93.54, 45.30, 4326)::geography, '5 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
+  ('score-f', season_year(), 'Many Photos', st_point(-93.55, 45.30, 4326)::geography, '6 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live'),
+  ('score-pending', season_year(), 'Waiting', st_point(-93.56, 45.30, 4326)::geography, '7 Score St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'pending');
 create temp table ids as select slug, id from displays where slug like 'score-%';
 grant select on ids to anon, authenticated;
 

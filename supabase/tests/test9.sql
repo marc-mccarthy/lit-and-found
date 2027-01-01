@@ -2,13 +2,13 @@
 set search_path = public, extensions;
 
 insert into displays (slug, confirmed_year, title, location, address, city, created_by, status, like_count) values
-  ('search-near', extract(year from now()), 'Candy Cane Lane', st_point(-93.20, 44.97, 4326)::geography, '1 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 1),
-  ('search-far', extract(year from now()), 'Candy Cane Corner', st_point(-93.60, 45.20, 4326)::geography, '2 Search St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live', 50),
-  ('search-inside', extract(year from now()), 'The Big Candy Cane Show', st_point(-93.21, 44.97, 4326)::geography, '3 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 9),
-  ('search-pending', extract(year from now()), 'Candy Cane Pending', st_point(-93.22, 44.97, 4326)::geography, '4 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'pending', 0),
-  ('search-old', extract(year from now()) - 2, 'Candy Cane Old', st_point(-93.23, 44.97, 4326)::geography, '5 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 0),
-  ('search-odd', extract(year from now()), 'Lights 100% Free_Show', st_point(-93.24, 44.97, 4326)::geography, '6 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 0),
-  ('search-wild', extract(year from now()), 'Lights 100% FreeXShow', st_point(-93.25, 44.97, 4326)::geography, '7 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 0);
+  ('search-near', season_year(), 'Candy Cane Lane', st_point(-93.20, 44.97, 4326)::geography, '1 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 1),
+  ('search-far', season_year(), 'Candy Cane Corner', st_point(-93.60, 45.20, 4326)::geography, '2 Search St', 'Anoka', '99999999-9999-9999-9999-999999999999', 'live', 50),
+  ('search-inside', season_year(), 'The Big Candy Cane Show', st_point(-93.21, 44.97, 4326)::geography, '3 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 9),
+  ('search-pending', season_year(), 'Candy Cane Pending', st_point(-93.22, 44.97, 4326)::geography, '4 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'pending', 0),
+  ('search-old', season_year() - 2, 'Candy Cane Old', st_point(-93.23, 44.97, 4326)::geography, '5 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 0),
+  ('search-odd', season_year(), 'Lights 100% Free_Show', st_point(-93.24, 44.97, 4326)::geography, '6 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 0),
+  ('search-wild', season_year(), 'Lights 100% FreeXShow', st_point(-93.25, 44.97, 4326)::geography, '7 Search St', 'Minneapolis', '99999999-9999-9999-9999-999999999999', 'live', 0);
 
 set role anon;
 select t('signed-out search finds live displays by title, starts-with first, then nearest',
